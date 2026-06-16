@@ -1,0 +1,1946 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Trenitalia · AI Passenger Flow Optimization</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<style>
+:root{
+  --tre-red:#cd1619; --tre-red-dark:#9d0e12; --tre-red-light:#e8332f;
+  --tre-navy:#1b2a3d; --tre-navy2:#243750; --tre-teal:#0a7d6e; --tre-teal-dark:#075f54; --tre-green:#5fa524; --tre-blue:#1a7bc4;
+  --tre-ink:#1d2733; --tre-grey:#5a6b7b; --tre-line:#e2e8f0; --tre-bg:#f4f6f8; --tre-soft:#eef2f7;
+  --acc-purple:#a100ff; --acc-pink:#c026d3; --acc-violet:#7b2ff7; --acc-blue:#4361ee;
+  --acc-bg:#ffffff; --acc-bg2:#faf7ff; --acc-panel:#ffffff; --acc-line:#e9ddfb; --acc-text:#2a1147; --acc-dim:#8a7aa6;
+  --acc-pos:#0d9f6e; --acc-neg:#dc2626; --acc-warn:#b45309;
+  --ok:#16a34a; --warn:#f59e0b; --bad:#dc2626;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:'Inter',-apple-system,system-ui,sans-serif;background:var(--tre-bg);color:var(--tre-ink);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased}
+button{font-family:inherit;cursor:pointer;border:none;background:none}
+a{color:inherit;text-decoration:none}
+.mono{font-family:'JetBrains Mono',monospace}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-thumb{background:#c3ccd6;border-radius:6px}
+.acc-scope ::-webkit-scrollbar-thumb{background:#d9c9f5}
+
+/* ---------- Trenitalia top bar ---------- */
+.t-utility{background:var(--tre-navy);color:#cdd6e0;font-size:12.5px}
+.t-utility .wrap{max-width:1280px;margin:0 auto;padding:8px 20px;display:flex;gap:18px;align-items:center;justify-content:space-between}
+.t-utility .grp{display:flex;gap:20px;align-items:center}
+.t-utility a{opacity:.9;display:flex;align-items:center;gap:5px}.t-utility a:hover{opacity:1}
+.t-utility .area{background:var(--tre-navy2);padding:6px 12px;border-radius:6px;font-weight:600;color:#fff}
+.infotraffic{background:#fff;border-bottom:1px solid var(--tre-line)}
+.infotraffic .wrap{max-width:1280px;margin:0 auto;padding:8px 20px;display:flex;align-items:center;gap:10px;font-size:12.5px}
+.infotraffic .dot{width:9px;height:9px;border-radius:50%;background:var(--tre-red);box-shadow:0 0 0 3px rgba(205,22,25,.16)}
+.infotraffic b{color:var(--tre-navy)}.infotraffic span{color:var(--tre-grey)}
+.t-header{background:#fff;border-bottom:1px solid var(--tre-line);position:sticky;top:0;z-index:50}
+.t-header .wrap{max-width:1280px;margin:0 auto;padding:12px 20px;display:flex;align-items:center;gap:22px}
+.t-logo{display:flex;align-items:center;gap:11px;cursor:pointer}
+.t-logo .mark{width:48px;height:48px;border-radius:9px;background:var(--tre-teal);display:flex;align-items:center;justify-content:center;box-shadow:0 3px 10px rgba(10,125,110,.32)}
+.t-logo .mark i{font-style:normal;color:#fff;font-weight:800;font-size:18px;letter-spacing:-1.2px}
+.t-logo .txt b{font-size:19px;letter-spacing:-.3px;color:var(--tre-teal);display:block;line-height:1;font-weight:800}
+.t-logo .txt span{font-size:9.5px;color:var(--tre-grey);font-weight:600;letter-spacing:.2px}
+.t-nav{display:flex;gap:2px;flex:1;flex-wrap:wrap}
+.t-nav button{padding:8px 11px;border-radius:7px;font-size:14px;font-weight:600;color:var(--tre-navy);transition:.15s;display:flex;align-items:center;gap:4px;border-bottom:2.5px solid transparent}
+.t-nav button .ca{font-size:9px;opacity:.6}
+.t-nav button:hover{color:var(--tre-teal)}
+.t-nav button.active{color:var(--tre-teal);border-bottom-color:var(--tre-teal)}
+.t-iconbtn{width:40px;height:40px;border-radius:50%;background:var(--tre-navy);color:#fff;display:flex;align-items:center;justify-content:center;font-size:16px}
+.t-iconbtn:hover{background:var(--tre-teal)}
+.t-actions{display:flex;gap:10px;align-items:center}
+.btn{border-radius:9px;font-weight:600;font-size:14px;padding:10px 18px;transition:.15s;display:inline-flex;align-items:center;gap:8px}
+.btn-red{background:var(--tre-teal);color:#fff}.btn-red:hover{background:var(--tre-teal-dark)}
+.btn-ghost{border:1.5px solid var(--tre-line);color:var(--tre-navy);background:#fff}.btn-ghost:hover{border-color:var(--tre-teal);color:var(--tre-teal)}
+.btn-teal{background:var(--tre-teal);color:#fff}.btn-teal:hover{background:var(--tre-teal-dark)}
+.btn-ai{background:linear-gradient(110deg,var(--acc-violet),var(--acc-purple) 55%,var(--acc-pink));color:#fff;box-shadow:0 4px 16px rgba(161,0,255,.35)}
+.btn-ai:hover{filter:brightness(1.08)}
+.pulse-dot{width:7px;height:7px;border-radius:50%;background:#0d9f6e;box-shadow:0 0 0 0 rgba(124,255,178,.7);animation:pulse 1.8s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(124,255,178,.6)}70%{box-shadow:0 0 0 7px rgba(124,255,178,0)}100%{box-shadow:0 0 0 0 rgba(124,255,178,0)}}
+
+/* ---------- Hero / search ---------- */
+.hero{background:var(--tre-bg);position:relative}
+.hero .wrap{max-width:1280px;margin:0 auto;padding:26px 20px 4px;position:relative}
+.searchcard{background:#fff;color:var(--tre-ink);border-radius:18px;box-shadow:0 10px 34px rgba(27,42,61,.10);padding:6px;border:1px solid var(--tre-line)}
+.searchtabs{display:flex;gap:2px;padding:6px 8px 0;border-bottom:1px solid var(--tre-line);flex-wrap:wrap}
+.searchtabs button{padding:11px 16px;font-weight:700;font-size:14px;color:var(--tre-grey);border-bottom:3px solid transparent;margin-bottom:-1px}
+.searchtabs button.active{color:var(--tre-navy);border-bottom-color:var(--tre-red)}
+.searchcard .stationrow{display:grid;grid-template-columns:1fr auto 1fr;gap:14px;align-items:center;padding:16px 12px 8px}
+.searchgrid{display:grid;grid-template-columns:1.3fr 1.1fr 1fr 1fr;gap:12px;padding:6px 12px 10px;align-items:stretch}
+@media(max-width:760px){.searchgrid{grid-template-columns:1fr 1fr}.searchcard .stationrow{grid-template-columns:1fr}.btn-cerca{width:100%}}
+.field{display:flex;flex-direction:column;gap:5px;position:relative}
+.field.box{border:1.6px solid var(--tre-line);border-radius:12px;padding:11px 14px;gap:2px;justify-content:center}
+.field.box:focus-within{border-color:var(--tre-teal)}
+.field .ico-lbl{display:flex;align-items:center;gap:7px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--tre-grey)}
+.field label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--tre-grey)}
+.field.box input,.field.box select{border:none;padding:3px 0 0;font-size:16px;font-weight:700;color:var(--tre-navy);background:transparent;width:100%;font-family:inherit}
+.field.box input:focus,.field.box select:focus{outline:none}
+.field.box input::placeholder{color:#9aa7b4;font-weight:400}
+.splitfield{display:flex;border:1.6px solid var(--tre-line);border-radius:12px;overflow:hidden}
+.splitfield:focus-within{border-color:var(--tre-teal)}
+.splitfield .half{flex:1;padding:11px 14px;display:flex;flex-direction:column;gap:2px}
+.splitfield .half+.half{border-left:1px solid var(--tre-line)}
+.splitfield .half b{font-size:16px;font-weight:700;color:var(--tre-navy)}
+.splitfield input,.splitfield select{border:none;outline:none;background:transparent;font-family:inherit;font-size:16px;font-weight:700;color:var(--tre-navy);padding:0;width:100%}
+.swapbtn{width:44px;height:44px;border-radius:50%;background:var(--tre-navy);border:none;color:#fff;font-size:17px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.swapbtn:hover{background:var(--tre-teal)}
+.searchcard .ctarow{display:flex;flex-direction:column;align-items:center;gap:8px;padding:4px 12px 16px}
+.searchcard .coupon{align-self:flex-end;font-size:13px;color:var(--tre-navy);font-weight:600;display:flex;align-items:center;gap:6px}
+.searchcard .coupon:hover{color:var(--tre-teal)}
+.btn-cerca{background:var(--tre-teal);color:#fff;font-weight:800;font-size:17px;letter-spacing:.5px;padding:15px 0;width:380px;max-width:100%;border-radius:30px;box-shadow:0 8px 20px rgba(10,125,110,.30)}
+.btn-cerca:hover{background:var(--tre-teal-dark)}
+.autobox{position:absolute;top:100%;left:0;right:0;background:#fff;border:1px solid var(--tre-line);border-radius:12px;box-shadow:0 14px 30px rgba(0,0,0,.12);z-index:30;max-height:260px;overflow:auto;margin-top:6px}
+.autobox div{padding:10px 14px;font-size:14px;cursor:pointer;border-bottom:1px solid var(--tre-soft)}
+.autobox div:hover,.autobox div.hl{background:var(--tre-soft)}
+.autobox div small{color:var(--tre-grey);display:block;font-size:11.5px}
+/* ---------- Ciuffy promo banner ---------- */
+.ciuffybanner{max-width:1280px;margin:14px auto 0;padding:0 20px}
+.ciuffybanner .inner{display:flex;align-items:center;gap:14px;background:linear-gradient(110deg,#f3eaff,#faf5ff 60%,#fdeffb);border:1px solid #e7d6fb;border-radius:14px;padding:12px 18px}
+.ciuffybanner .cf{width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,var(--acc-violet),var(--acc-pink));display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.ciuffybanner .msg{flex:1;min-width:0}
+.ciuffybanner .msg b{color:#5b1ea8;font-size:14.5px}
+.ciuffybanner .msg span{display:block;color:#7a5ca8;font-size:12.5px}
+.ciuffybanner .go{background:linear-gradient(120deg,var(--acc-violet),var(--acc-pink));color:#fff;font-weight:700;font-size:13.5px;padding:9px 16px;border-radius:22px;white-space:nowrap}
+.ciuffybanner .go:hover{filter:brightness(1.07)}
+/* ---------- info banner ---------- */
+.infobox{max-width:1280px;margin:18px auto 0;padding:0 20px}
+.infobox .inner{display:flex;gap:14px;background:#fff;border:1px solid var(--tre-line);border-left:5px solid var(--tre-teal);border-radius:10px;padding:16px 18px}
+.infobox .ic{color:var(--tre-teal);font-size:20px}
+.infobox b{color:var(--tre-navy);font-size:14.5px}.infobox p{color:var(--tre-grey);font-size:13px;margin-top:2px}
+
+/* ---------- generic site ---------- */
+.section{max-width:1200px;margin:0 auto;padding:34px 20px}
+.section h2{font-size:23px;font-weight:800;letter-spacing:-.4px;margin-bottom:4px}
+.section .sub{color:var(--tre-grey);margin-bottom:20px}
+.cardgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
+.card{background:#fff;border:1px solid var(--tre-line);border-radius:14px;padding:18px;transition:.15s}
+.card:hover{box-shadow:0 10px 26px rgba(0,0,0,.07);transform:translateY(-2px)}
+.card .ico{width:40px;height:40px;border-radius:11px;background:var(--tre-soft);display:flex;align-items:center;justify-content:center;font-size:20px;margin-bottom:11px}
+.card h3{font-size:16px;margin-bottom:5px}
+.card p{font-size:13.5px;color:var(--tre-grey)}
+.tag{display:inline-block;font-size:11px;font-weight:700;padding:3px 9px;border-radius:20px;background:#fde7e7;color:var(--tre-red);letter-spacing:.3px}
+.offerbanner{border-radius:14px;padding:22px;color:#fff;background:linear-gradient(120deg,var(--tre-red),#7b2ff7)}
+.kbadge{display:flex;flex-direction:column;background:#fff;border:1px solid var(--tre-line);border-radius:14px;padding:16px 18px}
+.kbadge b{font-size:26px;color:var(--tre-red)}
+.kbadge span{font-size:12.5px;color:var(--tre-grey)}
+
+/* ---------- results / trains ---------- */
+.trainrow{display:grid;grid-template-columns:120px 1.4fr 90px 1fr auto;gap:14px;align-items:center;background:#fff;border:1px solid var(--tre-line);border-radius:13px;padding:14px 16px;margin-bottom:10px}
+.catpill{font-size:11px;font-weight:800;padding:4px 10px;border-radius:7px;color:#fff;text-align:center;letter-spacing:.3px}
+.times{display:flex;align-items:center;gap:12px}
+.times .h{font-size:20px;font-weight:800}
+.times .ln{flex:1;height:2px;background:var(--tre-line);position:relative}
+.times .ln:before,.times .ln:after{content:"";position:absolute;width:7px;height:7px;border-radius:50%;background:var(--tre-grey);top:-3px}.times .ln:before{left:0}.times .ln:after{right:0}
+.occbar{height:8px;border-radius:5px;background:var(--tre-soft);overflow:hidden}
+.occbar i{display:block;height:100%;border-radius:5px}
+.price{font-size:20px;font-weight:800;color:var(--tre-ink)}
+/* ---------- results page (booking flow) ---------- */
+.bookbar{background:#fff;border-bottom:1px solid var(--tre-line);position:sticky;top:0;z-index:40}
+.bookbar .wrap{max-width:1280px;margin:0 auto;padding:12px 20px;display:flex;align-items:center;gap:20px}
+.stepper{display:flex;gap:4px;align-items:center;margin:0 auto}
+.stepper .st{font-size:12px;font-weight:700;letter-spacing:.3px;color:var(--tre-grey);padding:8px 16px;border-radius:22px;text-transform:uppercase}
+.stepper .st.active{background:var(--tre-teal);color:#fff}
+.cartbox{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--tre-grey)}
+.cartbox b{color:var(--tre-navy);font-size:16px}
+.routehead{max-width:1280px;margin:0 auto;padding:20px 20px 4px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.routehead h2{font-size:19px;color:var(--tre-navy);font-weight:800}
+.routehead .meta{font-size:13px;color:var(--tre-grey);margin-top:2px}
+.routehead .modi{border:1px solid var(--tre-line);border-radius:8px;padding:7px 14px;font-size:13px;font-weight:600;color:var(--tre-navy);background:#fff}
+.routehead .modi:hover{border-color:var(--tre-teal);color:var(--tre-teal)}
+.datestrip{max-width:1280px;margin:10px auto 0;padding:0 20px}
+.datestrip .inner{display:flex;align-items:center;gap:6px;background:#fff;border:1px solid var(--tre-line);border-radius:16px;padding:8px;overflow-x:auto}
+.dnav{width:38px;height:38px;border-radius:50%;border:1px solid var(--tre-line);color:var(--tre-teal);display:flex;align-items:center;justify-content:center;flex-shrink:0;background:#fff}
+.dcell{flex:1;min-width:62px;text-align:center;padding:8px 4px;border-radius:12px;cursor:pointer;font-size:11px;color:var(--tre-grey);text-transform:uppercase;font-weight:600}
+.dcell b{display:block;font-size:20px;color:var(--tre-navy);font-weight:800;line-height:1.15}
+.dcell.sel{background:var(--tre-teal);color:#fff}.dcell.sel b{color:#fff}
+.dcell:not(.sel):hover{background:var(--tre-soft)}
+.resultwrap{max-width:1280px;margin:0 auto;padding:8px 20px 30px}
+.viaglabel{display:flex;align-items:center;justify-content:space-between;margin:18px 2px 12px;gap:10px;flex-wrap:wrap}
+.viaglabel h3{font-size:15px;color:var(--tre-navy);font-weight:800;text-transform:uppercase;letter-spacing:.3px}
+.viaglabel .ord{font-size:13px;color:var(--tre-grey)}
+.tcard{background:#fff;border:1px solid var(--tre-line);border-radius:14px;padding:16px 20px;margin-bottom:12px;transition:.15s}
+.tcard:hover{box-shadow:0 8px 22px rgba(27,42,61,.08)}
+.tcard .row{display:grid;grid-template-columns:1.4fr auto auto;gap:18px;align-items:center}
+.tcard .badges{display:flex;align-items:center;gap:10px;margin-bottom:11px;flex-wrap:wrap}
+.tcatp{font-size:11px;font-weight:800;letter-spacing:.2px;display:inline-flex;align-items:center;gap:4px;text-transform:uppercase}
+.tnum{font-size:13px;color:var(--tre-grey);font-weight:700}
+.tjourney{display:flex;align-items:center;gap:18px}
+.tjourney .tm{font-size:24px;font-weight:800;color:var(--tre-teal);line-height:1}
+.tjourney .stn{font-size:13px;color:var(--tre-navy);margin-top:4px}
+.tdur{text-align:center;color:var(--tre-grey);font-size:13px;min-width:96px}
+.tdur .dl{height:1px;background:var(--tre-line);margin:7px 0;position:relative}
+.tdur .dl:after{content:"";position:absolute;right:0;top:-2px;width:5px;height:5px;border-radius:50%;background:var(--tre-grey)}
+.tchg{font-size:12.5px;color:var(--tre-grey);text-align:center;min-width:80px}
+.tprice{text-align:right;min-width:120px}
+.tprice .ap{font-size:11px;color:var(--tre-grey)}
+.tprice .pv{font-size:22px;font-weight:800;color:var(--tre-red)}
+/* Ciuffy consiglia recommendation card */
+.reccard{border:2px solid var(--acc-violet);border-radius:16px;margin-bottom:16px;overflow:hidden;box-shadow:0 10px 30px rgba(123,47,247,.18)}
+.reccard .rhead{display:flex;align-items:center;gap:9px;background:linear-gradient(110deg,var(--acc-violet),var(--acc-purple) 55%,var(--acc-pink));color:#fff;padding:9px 18px;font-weight:800;font-size:14px;letter-spacing:.2px}
+.reccard .rhead .cf{width:28px;height:28px;border-radius:8px;background:rgba(255,255,255,.22);display:flex;align-items:center;justify-content:center}
+.reccard .rhead .why{margin-left:auto;font-weight:600;font-size:12px;opacity:.96}
+.reccard .rbody{background:#fbf8ff;padding:16px 20px;display:grid;grid-template-columns:1.4fr auto auto;gap:18px;align-items:center}
+.recperks{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}
+.recperk{font-size:11.5px;font-weight:700;color:#6b21a8;background:#f0e3ff;border:1px solid #e2cdfb;border-radius:20px;padding:3px 10px}
+.recprice{text-align:right;min-width:120px}
+.recprice .old{font-size:13px;color:var(--tre-grey);text-decoration:line-through}
+.recprice .pv{font-size:22px;font-weight:800;color:#6b21a8}
+.btn-purple{background:linear-gradient(120deg,var(--acc-violet),var(--acc-pink));color:#fff;font-weight:700}
+.btn-purple:hover{filter:brightness(1.07)}
+@media(max-width:760px){.tcard .row,.reccard .rbody{grid-template-columns:1fr}.tjourney{gap:12px}.stepper{display:none}}
+/* ---------- login ---------- */
+.loginpage{min-height:100vh;display:grid;grid-template-columns:1.1fr 1fr;background:var(--tre-bg)}
+@media(max-width:820px){.loginpage{grid-template-columns:1fr}.loginleft{display:none}}
+.loginleft{background:linear-gradient(150deg,var(--tre-teal-dark),var(--tre-teal) 60%,#0fa890);color:#fff;padding:54px 50px;display:flex;flex-direction:column;justify-content:center;position:relative;overflow:hidden}
+.loginleft:after{content:"";position:absolute;right:-60px;bottom:-60px;width:320px;height:320px;border-radius:50%;background:rgba(255,255,255,.07)}
+.loginleft h2{font-size:34px;font-weight:800;letter-spacing:-.6px;line-height:1.15;margin-bottom:14px}
+.loginleft p{opacity:.92;font-size:15px;max-width:380px}
+.loginleft .pts{margin-top:26px;display:flex;flex-direction:column;gap:12px}
+.loginleft .pts div{display:flex;gap:10px;align-items:center;font-size:14px;opacity:.95}
+.loginright{padding:46px;display:flex;flex-direction:column;justify-content:center;max-width:560px;margin:0 auto;width:100%}
+.loginright h1{font-size:24px;color:var(--tre-navy);font-weight:800;margin:16px 0 4px}
+.loginright .sub{color:var(--tre-grey);font-size:14px;margin-bottom:18px}
+.loginform{display:flex;flex-direction:column;gap:12px;margin-bottom:22px}
+.loginform .field-r label{font-size:12px}
+.loginerr{color:var(--tre-red);font-size:13px;font-weight:600}
+.demoacc{border-top:1px solid var(--tre-line);padding-top:18px}
+.dahdr{display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:var(--tre-navy);margin-bottom:12px}
+.dahdr span{color:var(--acc-violet);background:#f3eaff;border:1px solid #e7d6fb;border-radius:20px;padding:3px 9px;font-size:11px}
+.dacard{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:1.5px solid var(--tre-line);border-radius:13px;padding:12px 14px;margin-bottom:9px;background:#fff;transition:.15s}
+.dacard:hover{border-color:var(--tre-teal);box-shadow:0 6px 18px rgba(10,125,110,.1)}
+.dacard .di{width:42px;height:42px;border-radius:12px;background:var(--tre-soft);display:flex;align-items:center;justify-content:center;font-size:21px;flex-shrink:0}
+.dacard .dn{font-weight:700;color:var(--tre-navy);font-size:14.5px}
+.dacard .de{font-size:12px;color:var(--tre-grey)}
+.dacard .dseg{margin-left:auto;font-size:11px;font-weight:700;color:var(--tre-teal);background:#e6f4f1;border-radius:20px;padding:4px 10px;white-space:nowrap}
+/* user menu in utility bar */
+.usermenu{position:relative}
+.usermenu .uname{display:flex;align-items:center;gap:7px;cursor:pointer}
+.usermenu .drop{position:absolute;right:0;top:130%;background:#fff;border:1px solid var(--tre-line);border-radius:12px;box-shadow:0 14px 34px rgba(27,42,61,.18);min-width:210px;z-index:60;overflow:hidden}
+.usermenu .drop .hd{padding:12px 14px;border-bottom:1px solid var(--tre-line)}
+.usermenu .drop .hd b{color:var(--tre-navy);font-size:14px;display:block}
+.usermenu .drop .hd span{color:var(--tre-grey);font-size:12px}
+.usermenu .drop button{display:flex;width:100%;text-align:left;padding:11px 14px;font-size:13.5px;color:var(--tre-navy);gap:8px}
+.usermenu .drop button:hover{background:var(--tre-soft)}
+/* account page */
+.acctwrap{max-width:1000px;margin:0 auto;padding:26px 20px}
+.accthead{display:flex;align-items:center;gap:18px;background:linear-gradient(120deg,var(--tre-teal-dark),var(--tre-teal));color:#fff;border-radius:18px;padding:24px 26px}
+.accthead .av{width:74px;height:74px;border-radius:20px;background:rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;font-size:38px}
+.accthead h2{font-size:24px;font-weight:800}
+.accthead .em{opacity:.92;font-size:14px}
+.accthead .lt{margin-top:6px;display:inline-block;background:rgba(255,255,255,.2);border-radius:20px;padding:4px 12px;font-size:12.5px;font-weight:700}
+.acctgrid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:18px}
+@media(max-width:720px){.acctgrid{grid-template-columns:1fr}}
+.acctcard{background:#fff;border:1px solid var(--tre-line);border-radius:15px;padding:20px}
+.acctcard h3{font-size:15px;color:var(--tre-navy);margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.acctrow{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--tre-soft);font-size:14px}
+.acctrow span{color:var(--tre-grey)}.acctrow b{color:var(--tre-navy)}
+.scorebar{height:9px;border-radius:6px;background:var(--tre-soft);overflow:hidden;margin-top:5px}
+.scorebar i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,var(--tre-teal),#16a37f)}
+.acctcard .trait{display:flex;gap:8px;align-items:flex-start;font-size:13.5px;color:var(--tre-ink);padding:5px 0}
+.acctcard .trait:before{content:"✓";color:var(--tre-teal);font-weight:800}
+.aiprofile{border:1px solid #e7d6fb;background:#faf5ff;border-radius:15px;padding:18px 20px;margin-top:16px;display:flex;gap:14px;align-items:flex-start}
+.aiprofile .cf{width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,var(--acc-violet),var(--acc-pink));display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.aiprofile b{color:#5b1ea8}.aiprofile p{color:#6f5a92;font-size:13.5px;margin-top:3px}
+
+/* ---------- floating chatbot ---------- */
+.acc-scope{font-family:'Inter',sans-serif}
+.fab{position:fixed;right:24px;bottom:24px;z-index:1000;width:64px;height:64px;border-radius:20px;background:linear-gradient(135deg,var(--acc-violet),var(--acc-purple) 55%,var(--acc-pink));box-shadow:0 10px 30px rgba(161,0,255,.45);display:flex;align-items:center;justify-content:center;color:#fff;font-size:26px;transition:.2s}
+.fab:hover{transform:scale(1.06) rotate(-3deg)}
+.fab .ring{position:absolute;inset:0;border-radius:20px;border:2px solid rgba(255,255,255,.4);animation:ring 2.4s infinite}
+@keyframes ring{0%{transform:scale(1);opacity:.7}100%{transform:scale(1.5);opacity:0}}
+.fab .notif{position:absolute;top:-4px;right:-4px;background:#0d9f6e;color:#062b16;font-size:11px;font-weight:800;width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:2px solid var(--acc-bg)}
+
+.chatwin{position:fixed;right:24px;bottom:24px;z-index:1001;width:404px;max-width:calc(100vw - 32px);height:640px;max-height:calc(100vh - 40px);background:var(--acc-bg);border:1px solid var(--acc-line);border-radius:22px;box-shadow:0 24px 70px rgba(80,40,130,.28);display:flex;flex-direction:column;overflow:hidden;color:var(--acc-text)}
+.chathead{padding:16px 18px;background:linear-gradient(120deg,#7b2ff7,#a100ff 55%,#c026d3);display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--acc-line)}
+.chathead .av{width:42px;height:42px;border-radius:13px;background:rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;font-size:20px;position:relative}
+.chathead .av .live{position:absolute;bottom:-2px;right:-2px;width:12px;height:12px;border-radius:50%;background:#0d9f6e;border:2px solid #fff}
+.chathead b{font-size:15px;display:block;color:#fff}
+.chathead small{font-size:11.5px;color:rgba(255,255,255,.85);display:flex;align-items:center;gap:5px}
+.chathead .x{margin-left:auto;color:rgba(255,255,255,.85);font-size:20px;width:32px;height:32px;border-radius:9px}
+.chathead .x:hover{background:rgba(255,255,255,.18)}
+.chatlog{flex:1;overflow-y:auto;padding:18px;display:flex;flex-direction:column;gap:12px;background:radial-gradient(circle at 20% 0%,rgba(123,47,247,.07),#fff 55%)}
+.msg{max-width:86%;padding:11px 14px;border-radius:15px;font-size:14px;line-height:1.5;animation:rise .25s ease}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.msg.bot{align-self:flex-start;background:var(--acc-panel);border:1px solid var(--acc-line);border-bottom-left-radius:5px}
+.msg.user{align-self:flex-end;background:linear-gradient(120deg,var(--acc-violet),var(--acc-purple));color:#fff;border-bottom-right-radius:5px}
+.msg .who{font-size:10.5px;text-transform:uppercase;letter-spacing:.6px;opacity:.7;margin-bottom:3px;font-weight:700}
+.typing{display:flex;gap:4px;padding:4px 2px}
+.typing i{width:7px;height:7px;border-radius:50%;background:var(--acc-pink);animation:bounce 1.2s infinite}
+.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes bounce{0%,60%,100%{transform:translateY(0);opacity:.5}30%{transform:translateY(-6px);opacity:1}}
+.chatfoot{padding:12px;border-top:1px solid var(--acc-line);background:var(--acc-bg2)}
+.chipbar{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:9px}
+.chip{font-size:12px;padding:6px 11px;border-radius:20px;border:1px solid var(--acc-line);color:var(--acc-violet);background:#faf7ff}
+.chip:hover{border-color:var(--acc-purple);color:var(--acc-purple);background:#f3eaff}
+.chatinput{display:flex;gap:8px;align-items:flex-end}
+.chatinput textarea{flex:1;resize:none;background:var(--acc-panel);border:1px solid var(--acc-line);border-radius:13px;color:var(--acc-text);padding:11px 13px;font-family:inherit;font-size:14px;max-height:90px}
+.chatinput textarea:focus{outline:none;border-color:var(--acc-purple)}
+.chatinput textarea::placeholder{color:#9b8bb5}
+.sendbtn{width:42px;height:42px;border-radius:13px;background:linear-gradient(135deg,var(--acc-violet),var(--acc-pink));color:#fff;font-size:18px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.sendbtn:disabled{opacity:.4}
+
+/* option cards in chat */
+.optcard{border:1px solid var(--acc-line);border-radius:14px;padding:13px;background:linear-gradient(160deg,#ffffff,#faf7ff);font-size:13px}
+.optcard.rec{border-color:var(--acc-purple);box-shadow:0 0 0 1px rgba(161,0,255,.3) inset}
+.optcard .ohd{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.optcard .obadge{font-size:10px;font-weight:800;letter-spacing:.5px;padding:3px 9px;border-radius:20px}
+.optcard .ln-item{display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px dashed var(--acc-line)}
+.optcard .ln-item span:first-child{color:var(--acc-dim)}
+.optcard .accept{margin-top:11px;width:100%;padding:10px;border-radius:11px;font-weight:700;font-size:13.5px}
+.accept.p{background:linear-gradient(120deg,var(--acc-violet),var(--acc-pink));color:#fff}
+.accept.g{border:1px solid var(--acc-line);color:var(--acc-text);background:transparent}
+
+/* ---------- AI backend full screen ---------- */
+.aifull{position:fixed;inset:0;z-index:2000;background:radial-gradient(circle at 15% 0%,#f3ecff,#ffffff 55%);color:var(--acc-text);overflow:hidden;display:flex;flex-direction:column}
+.aifull:before{content:"";position:absolute;inset:0;background:url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="60" height="60"><path d="M0 59 L60 59 M59 0 L59 60" stroke="rgba(161,0,255,0.05)" stroke-width="1"/></svg>');pointer-events:none}
+.aitop{padding:18px 30px;display:flex;align-items:center;gap:14px;border-bottom:1px solid var(--acc-line);background:rgba(255,255,255,.8);backdrop-filter:blur(6px);z-index:2}
+.aitop .av{width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,var(--acc-violet),var(--acc-pink));display:flex;align-items:center;justify-content:center;font-size:19px}
+.aitop b{font-size:16px}.aitop small{color:var(--acc-dim);font-size:12px;display:block}
+.aitop .skip{margin-left:auto;font-size:12.5px;color:var(--acc-dim);border:1px solid var(--acc-line);padding:8px 14px;border-radius:9px}
+.aitop .skip:hover{color:#fff;border-color:var(--acc-purple)}
+.aibody{flex:1;overflow-y:auto;padding:26px 30px;position:relative;z-index:2}
+.aiinner{max-width:1180px;margin:0 auto}
+.steptabs{display:flex;gap:10px;margin-bottom:22px;flex-wrap:wrap}
+.steptab{display:flex;align-items:center;gap:9px;padding:9px 14px;border-radius:11px;border:1px solid var(--acc-line);font-size:12.5px;color:var(--acc-dim);background:#faf7ff;min-width:0}
+.steptab .n{width:22px;height:22px;border-radius:50%;border:1.5px solid var(--acc-line);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0}
+.steptab.active{border-color:var(--acc-purple);color:var(--acc-text);background:rgba(161,0,255,.1)}
+.steptab.done{color:#0d9f6e;border-color:rgba(124,255,178,.4)}
+.steptab.done .n{background:#0d9f6e;color:#062b16;border-color:#0d9f6e}
+.steptab.active .n{background:var(--acc-purple);color:#fff;border-color:var(--acc-purple)}
+.panel{background:linear-gradient(160deg,#ffffff,#faf7ff);border:1px solid var(--acc-line);border-radius:18px;padding:22px;margin-bottom:18px;box-shadow:0 6px 22px rgba(123,47,247,.07);animation:rise .4s ease}
+.panel h3{font-size:18px;display:flex;align-items:center;gap:10px;margin-bottom:3px}
+.panel .ptag{font-size:11px;font-weight:700;color:var(--acc-pink);letter-spacing:.5px;text-transform:uppercase}
+.panel .pdesc{color:var(--acc-dim);font-size:13px;margin-bottom:16px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+@media(max-width:900px){.grid2,.grid3,.grid4{grid-template-columns:1fr 1fr}}
+.metric{background:#faf7ff;border:1px solid var(--acc-line);border-radius:13px;padding:14px}
+.metric .l{font-size:11.5px;color:var(--acc-dim);text-transform:uppercase;letter-spacing:.4px;margin-bottom:6px}
+.metric .v{font-size:25px;font-weight:800;letter-spacing:-.5px}
+.metric .v.mono{font-size:22px}
+.metric .d{font-size:11.5px;margin-top:3px}
+.subbox{background:#f7f2ff;border:1px solid var(--acc-line);border-radius:13px;padding:16px}
+.subbox h4{font-size:13px;color:var(--acc-dim);text-transform:uppercase;letter-spacing:.5px;margin-bottom:12px;font-weight:700}
+.dtable{width:100%;border-collapse:collapse;font-size:13px}
+.dtable th{text-align:left;color:var(--acc-dim);font-weight:600;padding:7px 8px;border-bottom:1px solid var(--acc-line);font-size:11.5px;text-transform:uppercase;letter-spacing:.3px}
+.dtable td{padding:8px;border-bottom:1px solid #f0e8fb}
+.dtable td.r,.dtable th.r{text-align:right}
+.bars{display:flex;flex-direction:column;gap:9px}
+.barrow{display:flex;align-items:center;gap:10px;font-size:12.5px}
+.barrow .bl{width:120px;color:var(--acc-dim);flex-shrink:0}
+.barrow .bt{flex:1;height:18px;border-radius:6px;background:#efe6fb;overflow:hidden}
+.barrow .bt i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,var(--acc-violet),var(--acc-pink))}
+.barrow .bv{width:54px;text-align:right;font-weight:600}
+.eqbox{font-family:'JetBrains Mono',monospace;background:#f5f0ff;color:var(--acc-text);border:1px solid var(--acc-line);border-radius:13px;padding:16px;font-size:14px;line-height:2;overflow-x:auto}
+.eqbox .hl{color:var(--acc-pink)}.eqbox .v{color:var(--acc-pos)}.eqbox .c{color:var(--acc-warn)}
+.flowline{display:flex;align-items:center;gap:8px;color:var(--acc-dim);font-size:12px;margin:14px 0}
+.flowline .ar{color:var(--acc-purple)}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;padding:4px 10px;border-radius:20px}
+.pill.g{background:rgba(13,159,110,.13);color:var(--acc-pos)}
+.pill.y{background:rgba(180,83,9,.13);color:var(--acc-warn)}
+.pill.r{background:rgba(220,38,38,.12);color:var(--acc-neg)}
+.pill.p{background:rgba(161,0,255,.13);color:var(--acc-violet)}
+.aiconsole{font-family:'JetBrains Mono',monospace;font-size:12px;color:#0d7a55;background:#f3eeff;border:1px solid var(--acc-line);border-radius:11px;padding:12px 14px;max-height:120px;overflow-y:auto}
+.aiconsole div{padding:1px 0;opacity:.95}
+.aiconsole .t{color:#9b8bb5}
+
+/* purchase page */
+.purchase{max-width:1100px;margin:0 auto;padding:26px 20px}
+.crumbs{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--tre-grey);margin-bottom:18px}
+.crumbs b{color:var(--tre-red)}
+.purchgrid{display:grid;grid-template-columns:1.6fr 1fr;gap:20px;align-items:start}
+@media(max-width:860px){.purchgrid{grid-template-columns:1fr}.searchgrid{grid-template-columns:1fr 1fr}.purchgrid .summary{position:static}}
+.pcard{background:#fff;border:1px solid var(--tre-line);border-radius:15px;padding:20px;margin-bottom:16px}
+.pcard h3{font-size:16px;margin-bottom:14px;display:flex;align-items:center;gap:9px}
+.summary{position:sticky;top:90px}
+.payopt{display:flex;align-items:center;gap:12px;border:1.6px solid var(--tre-line);border-radius:12px;padding:13px 15px;margin-bottom:9px;cursor:pointer}
+.payopt.sel{border-color:var(--tre-red);background:#fff5f5}
+.payopt .radio{width:18px;height:18px;border-radius:50%;border:2px solid var(--tre-line);flex-shrink:0}
+.payopt.sel .radio{border-color:var(--tre-red);background:radial-gradient(circle,var(--tre-red) 42%,#fff 46%)}
+.paylogo{margin-left:auto;font-weight:800;font-size:13px;letter-spacing:.3px}
+.seatmap{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;max-width:300px}
+.seat{aspect-ratio:1;border-radius:8px;border:1.5px solid var(--tre-line);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;color:var(--tre-grey);cursor:pointer}
+.seat.occ{background:#eef2f7;color:#b8c2cc;cursor:not-allowed;border-style:dashed}
+.seat.sel{background:var(--tre-red);color:#fff;border-color:var(--tre-red)}
+.seat.aisle{background:none;border:none;cursor:default}
+.totalrow{display:flex;justify-content:space-between;padding:8px 0;font-size:14px}
+.totalrow.big{font-size:21px;font-weight:800;border-top:2px solid var(--tre-line);margin-top:8px;padding-top:14px}
+.field-r{display:flex;flex-direction:column;gap:5px}
+.field-r label{font-size:11.5px;font-weight:700;color:var(--tre-grey);text-transform:uppercase;letter-spacing:.4px}
+.field-r input{border:1.6px solid var(--tre-line);border-radius:10px;padding:11px 12px;font-size:14px;font-family:inherit}
+.field-r input:focus{outline:none;border-color:var(--tre-red)}
+.confirm-screen{max-width:620px;margin:50px auto;text-align:center;background:#fff;border:1px solid var(--tre-line);border-radius:18px;padding:40px}
+.confirm-screen .big-check{width:80px;height:80px;border-radius:50%;background:linear-gradient(135deg,#16a34a,#22c55e);color:#fff;font-size:42px;display:flex;align-items:center;justify-content:center;margin:0 auto 18px;animation:rise .4s ease}
+
+/* footer */
+.t-footer{background:var(--tre-ink);color:#aeb9c4;margin-top:40px}
+.t-footer .wrap{max-width:1200px;margin:0 auto;padding:34px 20px;display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:24px}
+.t-footer h4{color:#fff;font-size:14px;margin-bottom:12px}
+.t-footer a{display:block;font-size:13px;padding:4px 0;opacity:.8}
+.t-footer a:hover{opacity:1;color:#fff}
+.t-footer .copy{grid-column:1/-1;border-top:1px solid #2c3a47;padding-top:16px;font-size:12px;opacity:.6}
+
+.dash-scope{background:var(--acc-bg);min-height:100vh;color:var(--acc-text)}
+.dash-top{padding:18px 30px;border-bottom:1px solid var(--acc-line);display:flex;align-items:center;gap:14px;background:linear-gradient(120deg,#7b2ff7,#a100ff 55%,#c026d3);color:#fff}
+.dash-top b{color:#fff}
+/* AI architecture flow */
+.archflow{display:flex;align-items:stretch;gap:0;overflow-x:auto;padding:4px 2px 8px}
+.archnode{min-width:148px;flex:1;background:#faf7ff;border:1.5px solid var(--acc-line);border-radius:14px;padding:12px 10px;text-align:center;transition:.25s}
+.archnode.on{border-color:var(--acc-purple);background:#fff;box-shadow:0 0 0 3px rgba(123,47,247,.16)}
+.archnode.ok{border-color:rgba(13,159,110,.5);background:#f1fcf7}
+.archnode .ic{width:34px;height:34px;border-radius:10px;margin:0 auto 7px;display:flex;align-items:center;justify-content:center;font-size:17px;background:#e9ddfb;color:#9b8bb5}
+.archnode.on .ic{background:linear-gradient(135deg,var(--acc-violet),var(--acc-pink));color:#fff}
+.archnode.ok .ic{background:linear-gradient(135deg,#0d9f6e,#34d399);color:#fff}
+.archnode .nm{font-weight:700;font-size:12px;color:var(--acc-text)}
+.archnode .md{font-size:10px;color:var(--acc-dim);margin-top:2px}
+.archarrow{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:74px;padding:0 4px}
+.archarrow .ar{color:var(--acc-purple);font-size:16px;line-height:1}
+.archarrow .lbl{font-size:9px;color:var(--acc-dim);text-align:center;line-height:1.25;margin-top:3px}
+/* explainability flow */
+.explain{display:flex;flex-direction:column;align-items:center;gap:0}
+.exrow{width:100%;max-width:640px;display:flex;align-items:center;gap:14px;background:#faf7ff;border:1px solid var(--acc-line);border-left:4px solid var(--acc-violet);border-radius:11px;padding:11px 16px}
+.exrow .exl{font-weight:700;font-size:13px;color:var(--acc-violet);min-width:200px}
+.exrow .exv{font-size:13px;color:var(--acc-text);font-family:'JetBrains Mono',monospace}
+.exar{color:var(--acc-violet);font-size:16px;line-height:1;margin:3px 0}
+.dchan{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid rgba(44,44,82,.08);font-size:13px}
+.dchan .dc-ic{width:30px;height:30px;border-radius:9px;background:#f0e3ff;display:flex;align-items:center;justify-content:center}
+.dchan .dc-n{font-weight:600;color:var(--acc-text)}
+.dchan .dc-m{margin-left:auto;font-size:11.5px;color:var(--acc-dim)}
+.personabadge{display:flex;align-items:center;gap:11px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.25);border-radius:13px;padding:8px 14px}
+.personabadge .pi{width:38px;height:38px;border-radius:11px;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;font-size:20px}
+.dash-body{max-width:1240px;margin:0 auto;padding:26px 30px}
+@media(max-width:560px){.searchgrid{grid-template-columns:1fr}.t-nav{display:none}.hero h1{font-size:26px}.t-footer .wrap{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel" data-presets="react">
+const {useState,useEffect,useRef,useReducer,useMemo,createContext,useContext,useCallback}=React;
+
+/* ============================================================
+   1. DETERMINISTIC CORE  (PRNG + helpers)
+   ============================================================ */
+function hashStr(s){let h=2166136261>>>0;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function rng(seed){return mulberry32(typeof seed==='number'?seed:hashStr(seed));}
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const round=(v,d=0)=>{const f=Math.pow(10,d);return Math.round(v*f)/f;};
+const eur=v=>'€'+round(v,2).toFixed(2);
+const pct=v=>round(v,1)+'%';
+function pad(n){return String(n).padStart(2,'0');}
+function minToHHMM(m){m=((m%1440)+1440)%1440;return pad(Math.floor(m/60))+':'+pad(m%60);}
+function hhmmToMin(t){const[a,b]=t.split(':').map(Number);return a*60+(b||0);}
+function durLabel(m){return Math.floor(m/60)+'h '+pad(m%60)+'m';}
+
+/* ============================================================
+   2. ITALIAN NETWORK  (cities, stations, coordinates)
+   ============================================================ */
+const CITIES=[
+ ["Roma",41.901,12.501,["Roma Termini","Roma Tiburtina","Roma Ostiense"],3],
+ ["Milano",45.464,9.190,["Milano Centrale","Milano Porta Garibaldi","Milano Rogoredo"],3],
+ ["Napoli",40.853,14.273,["Napoli Centrale","Napoli Afragola"],3],
+ ["Torino",45.070,7.692,["Torino Porta Nuova","Torino Porta Susa"],3],
+ ["Firenze",43.781,11.247,["Firenze Santa Maria Novella","Firenze Campo di Marte","Firenze Rifredi"],3],
+ ["Bologna",44.507,11.343,["Bologna Centrale"],3],
+ ["Venezia",45.441,12.321,["Venezia Santa Lucia","Venezia Mestre"],3],
+ ["Verona",45.428,10.985,["Verona Porta Nuova"],3],
+ ["Genova",44.411,8.933,["Genova Piazza Principe","Genova Brignole"],2],
+ ["Padova",45.417,11.876,["Padova"],3],
+ ["Brescia",45.541,10.218,["Brescia"],3],
+ ["Palermo",38.117,13.361,["Palermo Centrale"],2],
+ ["Catania",37.502,15.087,["Catania Centrale"],1],
+ ["Bari",41.117,16.871,["Bari Centrale"],2],
+ ["Reggio Calabria",38.111,15.650,["Reggio Calabria Centrale"],2],
+ ["Lecce",40.352,18.174,["Lecce"],1],
+ ["Cagliari",39.217,9.113,["Cagliari"],1],
+ ["Salerno",40.681,14.769,["Salerno"],3],
+ ["Pisa",43.722,10.401,["Pisa Centrale"],2],
+ ["Livorno",43.552,10.308,["Livorno Centrale"],1],
+ ["Perugia",43.107,12.388,["Perugia"],1],
+ ["Ancona",43.616,13.518,["Ancona"],2],
+ ["Pescara",42.464,14.214,["Pescara Centrale"],2],
+ ["Rimini",44.061,12.565,["Rimini"],2],
+ ["Trieste",45.652,13.780,["Trieste Centrale"],2],
+ ["Trento",46.071,11.119,["Trento"],2],
+ ["Bolzano",46.498,11.354,["Bolzano"],2],
+ ["Udine",46.063,13.235,["Udine"],1],
+ ["Parma",44.802,10.328,["Parma"],2],
+ ["Modena",44.647,10.925,["Modena"],2],
+ ["Reggio Emilia",44.698,10.631,["Reggio Emilia AV Mediopadana"],3],
+ ["Ferrara",44.838,11.620,["Ferrara"],2],
+ ["Mantova",45.157,10.792,["Mantova"],1],
+ ["Bergamo",45.695,9.670,["Bergamo"],1],
+ ["Como",45.808,9.085,["Como San Giovanni"],1],
+ ["Novara",45.446,8.622,["Novara"],2],
+ ["La Spezia",44.108,9.829,["La Spezia Centrale"],2],
+ ["Lucca",43.843,10.503,["Lucca"],1],
+ ["Siena",43.318,11.331,["Siena"],1],
+ ["Foggia",41.462,15.546,["Foggia"],2],
+ ["Taranto",40.464,17.240,["Taranto"],1],
+ ["Caserta",41.073,14.333,["Caserta"],2],
+ ["Latina",41.468,12.903,["Latina"],1],
+ ["Terni",42.563,12.643,["Terni"],1],
+ ["Cosenza",39.298,16.253,["Cosenza"],1],
+ ["Messina",38.193,15.554,["Messina Centrale"],2],
+ ["Sassari",40.726,8.559,["Sassari"],1],
+ ["Aosta",45.737,7.320,["Aosta"],1],
+ ["Bari Centrale Sud",41.117,16.870,["Barletta"],1]
+].map(([name,lat,lng,stations,tier])=>({name,lat,lng,stations,tier}));
+
+// flat station index
+const STATIONS=[];
+CITIES.forEach(c=>c.stations.forEach((s,i)=>STATIONS.push({station:s,city:c.name,main:i===0,lat:c.lat,lng:c.lng,tier:c.tier})));
+function findStation(q){
+  if(!q)return null;
+  const t=q.trim().toLowerCase();
+  let m=STATIONS.find(s=>s.station.toLowerCase()===t);
+  if(m)return m;
+  m=STATIONS.find(s=>s.city.toLowerCase()===t&&s.main);
+  if(m)return m;
+  m=STATIONS.find(s=>s.station.toLowerCase().includes(t)||t.includes(s.city.toLowerCase()));
+  return m||null;
+}
+function searchStations(q,limit=7){
+  const t=q.trim().toLowerCase();if(!t)return[];
+  return STATIONS.filter(s=>s.station.toLowerCase().includes(t)||s.city.toLowerCase().includes(t)).slice(0,limit);
+}
+function haversine(a,b){const R=6371,dLat=(b.lat-a.lat)*Math.PI/180,dLng=(b.lng-a.lng)*Math.PI/180;
+ const x=Math.sin(dLat/2)**2+Math.cos(a.lat*Math.PI/180)*Math.cos(b.lat*Math.PI/180)*Math.sin(dLng/2)**2;
+ return 2*R*Math.asin(Math.sqrt(x));}
+
+/* ============================================================
+   3. TRAIN SERVICE CATEGORIES
+   ============================================================ */
+const CATS={
+ FR :{code:"FR", name:"Frecciarossa",     color:"#cd1619", speed:235, seats:457, classes:["Standard","Premium","Business","Executive"], idp:"94"},
+ FA :{code:"FA", name:"Frecciargento",    color:"#9aa4ad", speed:200, seats:430, classes:["Standard","Premium","Business"], idp:"83"},
+ FB :{code:"FB", name:"Frecciabianca",    color:"#1f6fb2", speed:160, seats:480, classes:["Standard","Business"], idp:"86"},
+ IC :{code:"IC", name:"Intercity",        color:"#2e7d32", speed:120, seats:520, classes:["2ª classe","1ª classe"], idp:"5"},
+ ICN:{code:"ICN",name:"Intercity Notte",  color:"#1a237e", speed:95,  seats:380, classes:["Cuccette","Vagone Letto","2ª classe"], idp:"7"},
+ RV :{code:"RV", name:"Regionale Veloce", color:"#f57c00", speed:95,  seats:600, classes:["Unica"], idp:"22"},
+ R  :{code:"R",  name:"Regionale",        color:"#6d4c9f", speed:70,  seats:560, classes:["Unica"], idp:"30"}
+};
+function allowedCats(dist,oTier,dTier){
+  const out=[];const hub=Math.min(oTier,dTier);
+  if(dist>=140&&hub>=2)out.push("FR");
+  if(dist>=160&&hub>=2)out.push("FA");
+  if(dist>=120&&dist<650&&hub>=1)out.push("FB");
+  if(dist>=90)out.push("IC");
+  if(dist>=480)out.push("ICN");
+  if(dist<360)out.push("RV");
+  if(dist<240)out.push("R");
+  if(out.length===0)out.push("R","IC");
+  return out;
+}
+
+/* ============================================================
+   4. TIMETABLE GENERATION (deterministic)
+   ============================================================ */
+function dayKey(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());}
+function dowFactor(d){const wd=d.getDay();return wd===0?0.78:wd===6?0.85:wd===5?1.12:1.0;} // weekly demand shape
+function peakFactor(depMin){ // 0..1 demand intensity by departure time
+  const h=depMin/60;
+  const morn=Math.exp(-((h-8)**2)/3.0);
+  const eve =Math.exp(-((h-18)**2)/3.2);
+  const base=0.32;
+  return clamp(base+0.62*Math.max(morn,eve)+0.12*Math.exp(-((h-13)**2)/8),0.15,0.99);
+}
+function generateTrains(oStat,dStat,date){
+  if(!oStat||!dStat||oStat.station===dStat.station)return [];
+  const dist=Math.max(40,haversine(oStat,dStat));
+  const cats=allowedCats(dist,oStat.tier,dStat.tier);
+  const seed=hashStr(oStat.station+'>'+dStat.station+'|'+dayKey(date));
+  const rnd=rng(seed);
+  const nTrains=clamp(Math.round(7+dist/90+rnd()*4),6,18);
+  const trains=[];
+  let depMin=300+Math.floor(rnd()*40); // first ~05:00
+  const df=dowFactor(date);
+  for(let i=0;i<nTrains;i++){
+    const cat=cats[Math.floor(rnd()*cats.length)];
+    const C=CATS[cat];
+    const gap=Math.round((900/nTrains)+(rnd()*60-20)); // spread across day
+    depMin+=gap; if(depMin>1380)break;
+    const stops=clamp(Math.round(dist/(cat==='R'?28:cat==='RV'?55:cat==='IC'?90:140))+(rnd()<.4?1:0),1,18);
+    const stopPenalty=stops*(cat==='R'?3.0:cat==='RV'?2.4:cat==='IC'?2.0:1.4);
+    const travel=Math.round(dist/C.speed*60+18+stopPenalty);
+    const arrMin=depMin+travel;
+    if(arrMin>=24*60-10 && cat!=='ICN') continue;
+    // pricing: base distance * cat tier * peak * class
+    const pk=peakFactor(depMin);
+    const catMult={FR:1.0,FA:0.92,FB:0.7,IC:0.55,ICN:0.6,RV:0.32,R:0.26}[cat];
+    let base= (8 + dist*0.135)*catMult*(0.78+0.5*pk);
+    base=round(base/0.5)*0.5;
+    // occupancy: deterministic from peak * dow * train-specific jitter
+    const jitter=0.82+rnd()*0.42;
+    let occFrac=clamp(pk*df*jitter*0.96,0.18,0.985);
+    const totalSeats=C.seats - (rnd()<.3?Math.floor(rnd()*40):0);
+    const occupied=Math.round(occFrac*totalSeats);
+    occFrac=occupied/totalSeats;
+    const num=C.idp+String(100+Math.floor(rnd()*9899));
+    trains.push({
+      id:cat+num, cat, catName:C.name, color:C.color, classes:C.classes,
+      dep:depMin, arr:arrMin, travel, stops, dist:Math.round(dist),
+      price:base, totalSeats, occupied, available:totalSeats-occupied,
+      occPct:round(occFrac*100,1), peak:round(pk,3),
+      depStation:oStat.station, arrStation:dStat.station, date:dayKey(date)
+    });
+  }
+  trains.sort((a,b)=>a.dep-b.dep);
+  return trains;
+}
+
+/* ============================================================
+   5. NATURAL-LANGUAGE PARSER
+   ============================================================ */
+const MONTHS={gennaio:0,febbraio:1,marzo:2,aprile:3,maggio:4,giugno:5,luglio:6,agosto:7,settembre:8,ottobre:9,novembre:10,dicembre:11,
+ january:0,february:1,march:2,april:3,may:4,june:5,july:6,august:7,september:8,october:9,november:10,december:11};
+function parseRequest(text,today){
+  const t=' '+text.toLowerCase().replace(/\s+/g,' ')+' ';
+  const res={origin:null,dest:null,date:new Date(today),time:null,timeWindow:null,passengers:1,prefs:[],raw:text,isBooking:false};
+  // origin / destination via "da X a Y" / "from X to Y"
+  const stnames=STATIONS.map(s=>s.station.toLowerCase()).concat(CITIES.map(c=>c.name.toLowerCase()));
+  function matchPlace(seg){
+    seg=seg.trim();if(!seg)return null;
+    // longest station/city contained
+    let best=null,bl=0;
+    STATIONS.forEach(s=>{const a=s.station.toLowerCase();if(seg.includes(a)&&a.length>bl){best=s;bl=a.length;}});
+    if(!best)CITIES.forEach(c=>{const a=c.name.toLowerCase();if(seg.includes(a)&&a.length>bl){const st=STATIONS.find(s=>s.city===c.name&&s.main);best=st;bl=a.length;}});
+    return best;
+  }
+  let m=t.match(/(?:from|da)\s+(.+?)\s+(?:to|a|verso|per|->|→)\s+(.+?)(?:\s+(?:at|alle|around|verso le|in|tomorrow|domani|today|oggi|for|per|with|con|$))/);
+  if(!m)m=t.match(/(?:from|da)\s+(.+?)\s+(?:to|a|verso|per)\s+(.+)/);
+  if(m){res.origin=matchPlace(m[1]);res.dest=matchPlace(m[2]);}
+  if(!res.origin||!res.dest){ // fallback: find two stations in order
+    const found=[];STATIONS.forEach(s=>{const idx=t.indexOf(s.station.toLowerCase());if(idx>=0)found.push({s,idx});});
+    if(found.length<2)CITIES.forEach(c=>{const idx=t.indexOf(c.name.toLowerCase());if(idx>=0){const st=STATIONS.find(x=>x.city===c.name&&x.main);if(st&&!found.some(f=>f.s.city===c.name))found.push({s:st,idx});}});
+    found.sort((a,b)=>a.idx-b.idx);
+    if(found.length>=2){res.origin=res.origin||found[0].s;res.dest=res.dest||found[1].s;}
+  }
+  // date
+  if(/\b(tomorrow|domani)\b/.test(t)){res.date=new Date(today);res.date.setDate(res.date.getDate()+1);}
+  else if(/\b(today|oggi|stasera|tonight)\b/.test(t)){res.date=new Date(today);}
+  else if(/\b(dopodomani|day after tomorrow)\b/.test(t)){res.date=new Date(today);res.date.setDate(res.date.getDate()+2);}
+  const dm=t.match(/\b(\d{1,2})[\/\-](\d{1,2})(?:[\/\-](\d{2,4}))?\b/);
+  if(dm){const dd=+dm[1],mm=+dm[2]-1,yy=dm[3]?(+dm[3]<100?2000+ +dm[3]:+dm[3]):today.getFullYear();const dt=new Date(yy,mm,dd);if(!isNaN(dt))res.date=dt;}
+  const monm=t.match(/\b(\d{1,2})\s+(gennaio|febbraio|marzo|aprile|maggio|giugno|luglio|agosto|settembre|ottobre|novembre|dicembre|january|february|march|april|may|june|july|august|september|october|november|december)\b/);
+  if(monm){res.date=new Date(today.getFullYear(),MONTHS[monm[2]],+monm[1]);}
+  // time
+  const tm=t.match(/\b(?:at|alle|around|verso(?: le)?|by)\s*(\d{1,2})(?:[:\.](\d{2}))?\b/)||t.match(/\b(\d{1,2})[:\.](\d{2})\b/);
+  if(tm){let h=+tm[1];const mn=tm[2]?+tm[2]:0;if(/\bpm\b/.test(t)&&h<12)h+=12;res.time=pad(clamp(h,0,23))+':'+pad(clamp(mn,0,59));}
+  if(/\baround|verso|circa\b/.test(t))res.timeWindow=90;
+  if(/\bmorning|mattina|mattino\b/.test(t)){res.time=res.time||'08:00';res.timeWindow=180;}
+  if(/\bafternoon|pomeriggio\b/.test(t)){res.time=res.time||'15:00';res.timeWindow=180;}
+  if(/\bevening|sera|stasera|tonight\b/.test(t)){res.time=res.time||'19:00';res.timeWindow=180;}
+  if(/\bnight|notte\b/.test(t)){res.time=res.time||'22:30';res.timeWindow=180;}
+  // passengers
+  const pm=t.match(/\b(\d{1,2})\s*(?:passengers?|people|persone|adulti|adults|pax|passeggeri|viaggiatori)\b/);
+  if(pm)res.passengers=clamp(+pm[1],1,9);
+  // prefs
+  if(/\bbusiness\b/.test(t))res.prefs.push('Business');
+  if(/\b1(?:st|ª|°)?\s*class|prima classe|first class\b/.test(t))res.prefs.push('1st class');
+  if(/\bcheap|economic|economico|low cost|risparmio\b/.test(t))res.prefs.push('Economy');
+  if(/\bfast|fastest|veloce|più veloce|quick\b/.test(t))res.prefs.push('Fastest');
+  // is booking?
+  res.isBooking = !!(res.origin&&res.dest) || /\b(book|prenota|travel|viagg|train|treno|biglietto|ticket|find me a)\b/.test(t);
+  return res;
+}
+function classifyIntent(text){
+  const t=text.toLowerCase();
+  if(/\b(delay|ritardo|in ritardo|late)\b/.test(t))return 'delay';
+  if(/\b(platform|binario|track)\b/.test(t))return 'platform';
+  if(/\b(status|stato treno|where is|dov'è|train status)\b/.test(t))return 'status';
+  if(/\b(refund|rimborso|reimburs)\b/.test(t))return 'refund';
+  if(/\b(change|modif|cambio|reschedule)\b/.test(t))return 'change';
+  if(/\b(book|prenota|travel|viagg|ticket|biglietto|find me a train|from .* to|da .* a )\b/.test(t))return 'booking';
+  if(/\b(loyalty|cartafreccia|punti|points)\b/.test(t))return 'loyalty';
+  if(/\b(hello|ciao|hi|hey|buongiorno|salve)\b/.test(t))return 'greet';
+  return 'general';
+}
+
+/* ============================================================
+   6. AI PIPELINE  (fully coherent, deterministic)
+   ============================================================ */
+const BETA={b1:0.62,b2:1450,b3:0.41,b4:1.0}; // econometric coefficients
+/* ---- Demo personas (Layer 1 CRM/loyalty profiles) ---- */
+const PERSONAS=[
+ {id:'commuter',name:'Marco Rossi',email:'marco.rossi@gmail.com',pw:'demo',icon:'🧑‍💼',segment:'Professional Commuter',
+  loyalty:'CartaFRECCIA Oro',flex:0.16,priceSens:0.32,elasticity:-0.68,value:1340,accept:0.27,tripsQ:66,
+  corridor:'Roma Termini ↔ Firenze S.M.N.',freq:'~22 viaggi/mese',member:'dal 2018',priority:'reliability',
+  traits:['Alta ripetizione di tratta','Bassissima flessibilità oraria','Sensibile ad affidabilità e posto a sedere','Elevato valore annuo'],
+  expect:'Affidabilità e puntualità: stesso orario, posto garantito e imbarco prioritario, nessuna deviazione'},
+ {id:'student',name:'Luca Bianchi',email:'luca.bianchi@uniroma1.it',pw:'demo',icon:'🎓',segment:'Student',
+  loyalty:'CartaFRECCIA Giovani',flex:0.55,priceSens:0.86,elasticity:-1.80,value:430,accept:0.62,tripsQ:24,
+  corridor:'Napoli Centrale ↔ Roma Termini',freq:'~8 viaggi/mese',member:'dal 2023',priority:'discount',
+  traits:['Media flessibilità','Forte sensibilità al prezzo','Tratta universitaria ricorrente','Alta risposta agli sconti'],
+  expect:'Sconti e risparmio come leva principale, mantenendo una buona comodità di viaggio'},
+ {id:'flexible',name:'Andrea Conti',email:'andrea.conti@gmail.com',pw:'demo',icon:'🧭',segment:'Flexible Traveler',
+  loyalty:'CartaFRECCIA Platino',flex:0.80,priceSens:0.48,elasticity:-1.28,value:1480,accept:0.82,tripsQ:30,
+  corridor:'Milano Centrale ↔ Bologna Centrale',freq:'~10 viaggi/mese',member:'dal 2020',priority:'redistribute',
+  traits:['Altissima flessibilità di orario','Buona frequenza di viaggio','Molto aperto agli orari alternativi','Target ideale per la redistribuzione della domanda'],
+  expect:'Proporre attivamente gli orari alternativi più vantaggiosi per la rete, con sconto o vantaggi come leva'},
+ {id:'leisure',name:'Maria Rossi',email:'maria.rossi@gmail.com',pw:'demo',icon:'🧳',segment:'Leisure Traveler',
+  loyalty:'CartaFRECCIA Base',flex:0.86,priceSens:0.74,elasticity:-1.14,value:620,accept:0.72,tripsQ:6,
+  corridor:'Milano Centrale ↔ Venezia S. Lucia',freq:'~2 viaggi/mese',member:'dal 2024',priority:'redistribute',
+  traits:['Alta flessibilità','Bassa frequenza','Forte sensibilità al prezzo','Massima propensione a cambiare orario per risparmiare'],
+  expect:'Proposte aggressive di orari alternativi con lo sconto come incentivo principale'}
+];
+function personaWindow(p){return !p?190:(p.priority==='premium'?75:p.priority==='reliability'?95:p.priority==='discount'?170:240);}
+function pickAlt(trains,selected,persona){
+  const win=personaWindow(persona);
+  const near=trains.filter(x=>x.id!==selected.id && Math.abs(x.dep-selected.dep)<=win && x.occPct<selected.occPct-6);
+  const cheaper=near.filter(x=>x.price<=selected.price+0.01);
+  let pool=cheaper.length?cheaper:near;
+  if(!pool.length)pool=trains.filter(x=>x.id!==selected.id && x.price<=selected.price+0.01 && Math.abs(x.dep-selected.dep)<=win);
+  if(!pool.length)return null;
+  if(persona&&(persona.priority==='premium'||persona.priority==='reliability'))
+    pool.sort((a,b)=>(Math.abs(a.dep-selected.dep)-Math.abs(b.dep-selected.dep))||(a.occPct-b.occPct));
+  else pool.sort((a,b)=>(a.occPct-b.occPct)||(a.price-b.price));
+  return pool[0];
+}
+function pickAlternative(trains,selected){
+  // off-peak alternative within +/-3h, meaningfully lower occupancy, and NOT more expensive than the requested train
+  const near=trains.filter(x=>x.id!==selected.id && Math.abs(x.dep-selected.dep)<=190 && x.occPct < selected.occPct-6);
+  const cheaper=near.filter(x=>x.price<=selected.price+0.01);
+  const pool=cheaper.length?cheaper:near;
+  if(pool.length){pool.sort((a,b)=>(a.occPct-b.occPct)||(a.price-b.price));return pool[0];}
+  // fallback: least crowded among cheaper-or-equal trains
+  const any=trains.filter(x=>x.id!==selected.id && x.price<=selected.price+0.01).sort((a,b)=>a.occPct-b.occPct);
+  if(any.length)return any[0];
+  return trains.filter(x=>x.id!==selected.id).sort((a,b)=>a.occPct-b.occPct)[0]||null;
+}
+function buildPipeline(selected,alt,ctx){
+  const seed=hashStr(selected.id+'|'+selected.date+'|'+ctx.passengers);
+  const r=rng(seed);
+  const pax=ctx.passengers||1;
+
+  /* --- STEP 1: TFT demand forecast --- */
+  const finalLoad=clamp(selected.occPct/100*(1.02+0.06*r()),0.2,0.995); // predicted final load factor
+  const horizonDays=21;
+  const curve=[]; // booking accumulation (days before departure -> cumulative %)
+  const L=x=>1/(1+Math.exp(-7*(x-0.62))); const s0=L(0),s1=L(1); // normalize so endpoint == predicted load
+  for(let d=horizonDays;d>=0;d--){
+    const x=(horizonDays-d)/horizonDays; // 0..1
+    const s=(L(x)-s0)/(s1-s0); // normalized logistic accumulation 0..1
+    curve.push({day:d, cum: round(finalLoad*100*(0.05+0.95*s),1)});
+  }
+  const currentOcc=selected.occPct;                 // matches train snapshot
+  const predictedOcc=round(finalLoad*100,1);        // predicted at departure
+  const ciHalf=round(2.6+ (1-0.4)*3*r()+ (predictedOcc>85?1.5:0),1);
+  const occHist=[]; // 8-week seasonal occupancy history
+  for(let w=8;w>=1;w--){const seas=0.84+0.16*Math.sin((w/8)*Math.PI*1.3);occHist.push({w:'W-'+w, occ: round(clamp(currentOcc*seas*(0.9+0.2*r()),20,99),1)});}
+
+  /* --- LAYER 3: Passenger Segmentation (XGBoost) --- */
+  const isPeak=selected.peak>0.7, longHaul=selected.dist>300;
+  const P=ctx.persona||null;
+  const segLabel=P?({commuter:'Professional Commuter',student:'Student',flexible:'Flexible Traveler',leisure:'Leisure Traveler'}[P.id]):null;
+  const featRaw={
+    "Lead time (days)": round(3+r()*18,0),
+    "Trip distance (km)": selected.dist,
+    "Departure peak index": round(selected.peak,2),
+    "Price sensitivity": P?round(P.priceSens,2):round(0.3+0.6*r(),2),
+    "Flexibility score": P?round(P.flex,2):round(0.3+0.5*r(),2),
+    "Trips / quarter": P?Math.round(P.tripsQ):round(2+r()*14,0),
+    "Loyalty tier": P?P.loyalty.replace('CartaFRECCIA ',''):'—'
+  };
+  let segScores;
+  if(P){
+    segScores={"Professional Commuter":0.05,"Flexible Traveler":0.05,"Student":0.05,"Leisure Traveler":0.05,"Occasional Traveler":0.04};
+    segScores[segLabel]=0.60+0.06*r();
+    if(isPeak)segScores["Professional Commuter"]+=0.05; if(longHaul)segScores["Flexible Traveler"]+=0.05;
+    if(selected.price<35)segScores["Student"]+=0.05; if(!isPeak)segScores["Leisure Traveler"]+=0.05;
+  }else{
+    segScores={
+      "Professional Commuter":(isPeak?0.42:0.12)+ (selected.dist<160?0.25:0)+0.15*r(),
+      "Flexible Traveler":(!isPeak?0.28:0.16)+(longHaul?0.18:0)+0.12*r(),
+      "Student":       (selected.price<35?0.22:0.06)+0.18*r(),
+      "Leisure Traveler":(!isPeak?0.26:0.12)+(longHaul?0.15:0)+0.15*r(),
+      "Occasional Traveler":0.12+0.18*r()
+    };
+  }
+  const segSum=Object.values(segScores).reduce((a,b)=>a+b,0);
+  const segProbs=Object.entries(segScores).map(([k,v])=>({seg:k,p:v/segSum})).sort((a,b)=>b.p-a.p);
+  const segment=P?segLabel:segProbs[0].seg;
+  const elasticityMap={"Professional Commuter":-0.70,"Student":-1.78,"Flexible Traveler":-1.28,"Leisure Traveler":-1.05,"Occasional Traveler":-0.88};
+  const elasticity=P?round(P.elasticity*(0.92+0.16*r()),2):round(elasticityMap[segment]*(0.9+0.2*r()),2);
+  const featImp=[
+    {f:"Departure peak index",v:round(0.26+0.05*r(),2)},
+    {f:"Price sensitivity",v:round(0.21+0.04*r(),2)},
+    {f:"Trip distance",v:round(0.17+0.03*r(),2)},
+    {f:"Lead time",v:round(0.14+0.03*r(),2)},
+    {f:"Trips / quarter",v:round(0.13+0.02*r(),2)},
+    {f:"Weekend ratio",v:round(0.09+0.02*r(),2)}
+  ];
+  const impSum=featImp.reduce((a,b)=>a+b.v,0);featImp.forEach(x=>x.v=round(x.v/impSum,3));
+  const baseAccept=P?clamp(P.accept+(isPeak?-0.03:0.02)+0.04*(r()-0.5),0.12,0.9)
+    :clamp(0.30+0.18*Math.abs(elasticity)*0.3+(segment==='Student'?0.12:0)+(segment==='Leisure Traveler'?0.08:0)-(isPeak?0.04:0),0.18,0.78);
+
+  /* --- STEP 3: real-time network metrics --- */
+  const totalSeats=selected.totalSeats, occupied=selected.occupied, available=selected.available;
+  const occupancyPct=selected.occPct;
+  const overcrowdProb=round(clamp((predictedOcc-78)/22,0,1)*0.93+ (predictedOcc>92?0.05:0),3);
+  const delayProb=round(clamp(0.04+ (selected.stops*0.012)+ (isPeak?0.10:0.02)+ (overcrowdProb*0.18)+0.03*r(),0,0.85),3);
+  const churnRisk=round(clamp(0.08+overcrowdProb*0.42+ (elasticity<-1.2?0.12:0)+0.04*r(),0,0.92),3);
+  const serviceStress=round(clamp(0.25*overcrowdProb+0.35*(occupancyPct/100)+0.25*delayProb+0.15*churnRisk,0,1),3);
+
+  /* --- shifted passengers (capacity relief) --- */
+  const overflow=Math.max(0,occupied-Math.round(totalSeats*0.90));
+  const shiftable=Math.max(pax, Math.min(overflow, Math.round(totalSeats*0.12)));
+  const shiftedPax=alt? clamp(Math.round(shiftable*baseAccept),1, alt.available) : 0;
+
+  /* --- STEP 4: econometric model B(t) --- */
+  const refundPerPax=round(selected.price*0.45 + (delayProb*selected.price*0.6),2); // avoided refund liability per shifted pax
+  const dRefund=round(shiftedPax*refundPerPax,2);
+  const loadBefore=occupancyPct/100;
+  const loadAfter=(occupied-shiftedPax)/totalSeats;
+  const dLoad=round(clamp(loadBefore-loadAfter,0,1),4); // load relief (normalized)
+  const ltvPerPax=P?P.value:round(640+ (segment==='Flexible Traveler'?280: segment==='Professional Commuter'?180:90),0);
+  const churnReduction=round(churnRisk*0.35,3);
+  const dChurnLTV=round(shiftedPax*ltvPerPax*churnReduction,2);
+
+  /* --- LAYER 4: Incentive Optimization (econometric B(t) + PPO, cost cap €4) --- */
+  function expAccept(disc){return clamp(baseAccept + Math.abs(elasticity)*(disc/Math.max(8,selected.price))*0.9 + (disc>=3?0.05:0),0.12,0.94);}
+  // persona preference: business/commuter value perks & reliability over discounts; student/leisure value discounts
+  function personaBias(c){
+    if(!P)return 0;
+    if(P.priority==='reliability'||P.priority==='premium')return (c.perks.includes('Guaranteed seat')?5:0)+(c.perks.includes('Priority boarding')?3:0)-c.disc*2.5;
+    return c.disc*1.7+(c.disc>=3?1.5:0); // student/leisure prefer discounts
+  }
+  const candidates=[
+    {label:"Nessun incentivo",      disc:0.0, perks:[]},
+    {label:"Posto garantito + priorità", disc:0.0, perks:["Guaranteed seat","Priority boarding"]},
+    {label:"Off-peak −10% tariffa",  disc:round(selected.price*0.10,2), perks:["Fare discount"]},
+    {label:"Posto garantito +€1,50",disc:1.5, perks:["Guaranteed seat"]},
+    {label:"−€3 + imbarco prioritario",disc:3.0, perks:["€3 credit","Priority boarding"]},
+    {label:"−€4 + posto + priorità",disc:4.0, perks:["€4 credit","Guaranteed seat","Priority boarding"]}
+  ].map(c=>{
+    const acc=expAccept(c.disc);
+    const cost=round(c.disc,2);                 // cost per shifted passenger
+    const benefitPerPax=(BETA.b1*refundPerPax + BETA.b3*ltvPerPax*churnReduction);
+    const reward=round(acc*(benefitPerPax) - 1.0*cost*acc + personaBias(c) - (cost>4?9999:0) - (acc<0.22?6:0),2);
+    return {...c,acc:round(acc,3),cost,reward,feasible:cost<=4};
+  });
+  const feasible=candidates.filter(c=>c.feasible);
+  const selectedCand=feasible.reduce((a,b)=>b.reward>a.reward?b:a,feasible[0]);
+  const opEx=round(shiftedPax*selectedCand.disc,2);
+
+  const B=round(BETA.b1*dRefund + BETA.b2*dLoad + BETA.b3*dChurnLTV - BETA.b4*opEx,2);
+  const acceptanceProb=selectedCand.acc;
+  const occImprovement = alt? round(loadBefore*100 - loadAfter*100,1):0;
+
+  /* --- LAYER 5/6: persona-aware Decision Support + Redistribution --- */
+  const timeShift=alt?Math.abs(alt.dep-selected.dep):0;
+  let recTrain, recMode;
+  if(P && (P.priority==='reliability'||P.priority==='premium') && (!alt || timeShift>45)){ recTrain=selected; recMode='stay'; }
+  else if(alt){ recTrain=alt; recMode='shift'; }
+  else { recTrain=selected; recMode='stay'; }
+  if(round(recTrain.price-selectedCand.disc,2) > round(selected.price,2)+0.01){ recTrain=selected; recMode='stay'; }
+
+  return {
+    meta:{train:selected,alt,ctx,persona:P,seed,pax,shiftedPax,generatedAt:new Date()},
+    forecast:{curve,occHist,currentOcc,predictedOcc,ciLow:round(predictedOcc-ciHalf,1),ciHigh:round(Math.min(100,predictedOcc+ciHalf),1),ciHalf,loadFactor:round(finalLoad,3),horizonDays},
+    segmentation:{features:featRaw,segProbs,segment,elasticity,featImp,acceptanceBase:round(baseAccept,3)},
+    network:{totalSeats,occupied,available,occupancyPct,overcrowdProb,delayProb,churnRisk,serviceStress},
+    econ:{beta:BETA,refundPerPax,dRefund,loadBefore:round(loadBefore,4),loadAfter:round(loadAfter,4),dLoad,ltvPerPax,churnReduction,dChurnLTV,opEx,shiftedPax,B},
+    ppo:{candidates,selected:selectedCand,opEx,acceptanceProb,objective:"Minimize network congestion · cost cap €4 / shifted passenger"},
+    recommendation:{
+      train:recTrain,mode:recMode,shiftedPax,acceptanceProb,
+      incentive:selectedCand,discount:selectedCand.disc,
+      networkBenefit:B,occImprovement,
+      seatGuarantee:selectedCand.perks.includes("Guaranteed seat"),
+      priorityBoarding:selectedCand.perks.includes("Priority boarding")
+    }
+  };
+}
+window.__sim={CITIES,STATIONS,generateTrains,parseRequest,buildPipeline,findStation}; // expose for verification
+
+/* ============================================================
+   7. SVG CHART PRIMITIVES (deterministic, data-driven)
+   ============================================================ */
+function LineChart({series,height=160,yMax,yMin=0,fill=true,labels,color="#a100ff",color2="#e040fb",band}){
+  const w=560,h=height,pl=34,pr=12,pt=12,pb=22;
+  const all=series.flat();
+  const max=yMax!=null?yMax:Math.max(...all)*1.08;
+  const min=yMin;
+  const X=i=>pl+(w-pl-pr)*(i/(series[0].length-1));
+  const Y=v=>pt+(h-pt-pb)*(1-(v-min)/(max-min));
+  const path=arr=>arr.map((v,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1)).join(' ');
+  const area=arr=>path(arr)+` L${X(arr.length-1).toFixed(1)} ${Y(min)} L${X(0).toFixed(1)} ${Y(min)} Z`;
+  const gy=[0,.25,.5,.75,1].map(f=>min+(max-min)*f);
+  return(<svg viewBox={`0 0 ${w} ${h}`} style={{width:'100%',height:'auto'}}>
+    <defs>
+      <linearGradient id="lg1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={color} stopOpacity="0.42"/><stop offset="1" stopColor={color} stopOpacity="0"/></linearGradient>
+    </defs>
+    {gy.map((v,i)=>(<g key={i}><line x1={pl} x2={w-pr} y1={Y(v)} y2={Y(v)} stroke="#e9ddfb" strokeWidth="1"/><text x={pl-6} y={Y(v)+3} fontSize="9" fill="#9b8bb5" textAnchor="end">{round(v)}</text></g>))}
+    {band&&<path d={`${band.hi.map((v,i)=>(i?'L':'M')+X(i)+' '+Y(v)).join(' ')} ${band.lo.slice().reverse().map((v,i)=>'L'+X(band.lo.length-1-i)+' '+Y(v)).join(' ')} Z`} fill={color} opacity="0.13"/>}
+    {fill&&<path d={area(series[0])} fill="url(#lg1)"/>}
+    {series.map((s,i)=>(<path key={i} d={path(s)} fill="none" stroke={i?color2:color} strokeWidth="2.4" strokeLinejoin="round" strokeDasharray={i?'5 4':'0'}/>))}
+    {series[0].map((v,i)=>(i%Math.ceil(series[0].length/8)===0||i===series[0].length-1)&&<circle key={i} cx={X(i)} cy={Y(v)} r="2.6" fill={color}/>)}
+    {labels&&labels.map((l,i)=>(i%Math.ceil(labels.length/6)===0||i===labels.length-1)&&<text key={i} x={X(i)} y={h-6} fontSize="9" fill="#9b8bb5" textAnchor="middle">{l}</text>)}
+  </svg>);
+}
+function BarChart({data,height=160,color="#7b2ff7"}){
+  const w=560,h=height,pl=30,pr=10,pt=10,pb=24;const max=Math.max(...data.map(d=>d.v))*1.1;
+  const bw=(w-pl-pr)/data.length;
+  return(<svg viewBox={`0 0 ${w} ${h}`} style={{width:'100%',height:'auto'}}>
+    {[0,.5,1].map((f,i)=>{const v=max*f;const y=pt+(h-pt-pb)*(1-f);return<g key={i}><line x1={pl} x2={w-pr} y1={y} y2={y} stroke="#e9ddfb"/><text x={pl-5} y={y+3} fontSize="9" fill="#9b8bb5" textAnchor="end">{round(v)}</text></g>})}
+    {data.map((d,i)=>{const bh=(h-pt-pb)*(d.v/max);const x=pl+i*bw+bw*0.18;return(<g key={i}>
+      <rect x={x} y={h-pb-bh} width={bw*0.64} height={bh} rx="3" fill={color} opacity={d.hi?1:0.62}/>
+      <text x={x+bw*0.32} y={h-pb+11} fontSize="9" fill="#8a7aa6" textAnchor="middle">{d.l}</text>
+    </g>)})}
+  </svg>);
+}
+function Donut({pct,size=120,color="#a100ff",track="#e9ddfb",label,sub}){
+  const r=size/2-10,c=2*Math.PI*r,off=c*(1-pct/100);
+  return(<div style={{position:'relative',width:size,height:size}}>
+    <svg width={size} height={size}>
+      <circle cx={size/2} cy={size/2} r={r} fill="none" stroke={track} strokeWidth="11"/>
+      <circle cx={size/2} cy={size/2} r={r} fill="none" stroke={color} strokeWidth="11" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={off} transform={`rotate(-90 ${size/2} ${size/2})`} style={{transition:'stroke-dashoffset .9s ease'}}/>
+    </svg>
+    <div style={{position:'absolute',inset:0,display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center'}}>
+      <b style={{fontSize:size*0.21,fontWeight:800}}>{label}</b>{sub&&<span style={{fontSize:10,color:'#8a7aa6'}}>{sub}</span>}
+    </div>
+  </div>);
+}
+function occColor(p){return p>=90?'#dc2626':p>=75?'#f59e0b':p>=55?'#eab308':'#16a34a';}
+
+/* ============================================================
+   8. TRENITALIA — Station autocomplete input
+   ============================================================ */
+function StationInput({value,onChange,placeholder,label,bare,icon}){
+  const [q,setQ]=useState(value||'');
+  const [open,setOpen]=useState(false);const [hl,setHl]=useState(0);
+  const wrapRef=useRef();
+  useEffect(()=>{setQ(value||'')},[value]);
+  useEffect(()=>{const f=e=>{if(wrapRef.current&&!wrapRef.current.contains(e.target))setOpen(false)};document.addEventListener('mousedown',f);return()=>document.removeEventListener('mousedown',f)},[]);
+  const list=open&&q?searchStations(q):[];
+  function choose(s){setQ(s.station);onChange(s.station);setOpen(false);}
+  const input=(<input value={q} placeholder={placeholder} autoComplete="off"
+      onChange={e=>{setQ(e.target.value);setOpen(true);setHl(0);onChange(e.target.value);}}
+      onFocus={()=>setOpen(true)}
+      onKeyDown={e=>{if(!list.length)return;if(e.key==='ArrowDown'){e.preventDefault();setHl(h=>Math.min(h+1,list.length-1))}if(e.key==='ArrowUp'){e.preventDefault();setHl(h=>Math.max(h-1,0))}if(e.key==='Enter'){e.preventDefault();choose(list[hl])}}}/>);
+  const box=list.length>0&&<div className="autobox">{list.map((s,i)=>(<div key={s.station} className={i===hl?'hl':''} onMouseDown={()=>choose(s)}>{s.station}<small>{s.city} · {s.main?'Stazione principale':'Stazione'}</small></div>))}</div>;
+  if(bare)return(<div className="field box" ref={wrapRef} style={{position:'relative'}}><div className="ico-lbl">{icon} {label}</div>{input}{box}</div>);
+  return(<div className="field" ref={wrapRef}><label>{label}</label>{input}{box}</div>);
+}
+
+/* ============================================================
+   9. TRENITALIA — Header
+   ============================================================ */
+const NAV=["Chi siamo","Frecciarossa","Intercity e Internazionali","Regionale","Offerte","Servizi","Programmi Fedeltà","Informazioni"];
+const MO_IT=['Gen','Feb','Mar','Apr','Mag','Giu','Lug','Ago','Set','Ott','Nov','Dic'];
+const WD_IT=['Dom','Lun','Mar','Mer','Gio','Ven','Sab'];
+function fmtDateIt(k){const d=new Date(k);return d.getDate()+' '+MO_IT[d.getMonth()]+' '+d.getFullYear();}
+function FSmark({size=48}){return(<div className="mark" style={{width:size,height:size}}><i>FS</i></div>);}
+function Header({nav,setNav,onLogo,dashUnlocked,openDash,user,onLogout,onAccount}){
+  const [menu,setMenu]=useState(false);const ref=useRef();
+  useEffect(()=>{const f=e=>{if(ref.current&&!ref.current.contains(e.target))setMenu(false)};document.addEventListener('mousedown',f);return()=>document.removeEventListener('mousedown',f)},[]);
+  return(<>
+    <div className="t-utility"><div className="wrap">
+      <div className="grp"><a href="#">Siti del Gruppo ▾</a><a href="#">Whistleblowing-segnalazioni</a><a href="#">Supporto ▾</a></div>
+      <div className="grp"><a href="#" title="Accessibilità">♿</a><a href="#">🇮🇹 ITA ▾</a>
+        {user?<div className="usermenu" ref={ref}>
+          <a className="uname" onClick={()=>setMenu(m=>!m)}>{user.icon} {user.name.split(' ')[0]} ▾</a>
+          {menu&&<div className="drop">
+            <div className="hd"><b>{user.name}</b><span>{user.segment}</span></div>
+            <button onClick={()=>{setMenu(false);onAccount();}}>👤 Il mio account</button>
+            {dashUnlocked&&<button onClick={()=>{setMenu(false);openDash();}}>🧠 AI Operations Dashboard</button>}
+            <button onClick={()=>{setMenu(false);onLogout();}}>↩ Esci</button>
+          </div>}
+        </div>:<a className="area">Area riservata 👤</a>}
+      </div>
+    </div></div>
+    <div className="infotraffic"><div className="wrap"><span className="dot"></span><b>Infotraffico</b><span>Circolazione regolare sulla rete Alta Velocità</span></div></div>
+    <header className="t-header"><div className="wrap">
+      <div className="t-logo" onClick={onLogo}><FSmark/>
+        <div className="txt"><b>TRENITALIA</b><span>GRUPPO FERROVIE DELLO STATO ITALIANE</span></div></div>
+      <nav className="t-nav">{NAV.map(n=>(<button key={n} className={nav===n?'active':''} onClick={()=>setNav(n)}>{n}<span className="ca">▾</span></button>))}</nav>
+      <div className="t-actions">
+        {dashUnlocked&&<button className="btn btn-ai" onClick={openDash} title="Backend AI Operations"><span className="pulse-dot"></span>AI Operations</button>}
+        <button className="t-iconbtn" title="Cerca">🔍</button>
+        <button className="t-iconbtn" title="Menu">☰</button>
+      </div>
+    </div></header>
+  </>);
+}
+
+/* ============================================================
+   10. TRENITALIA — Hero search
+   ============================================================ */
+function Hero({onSearch}){
+  const [o,setO]=useState('');const [d,setD]=useState('');
+  const [date,setDate]=useState(dayKey(new Date()));const [time,setTime]=useState('11:00');const [pax,setPax]=useState(1);
+  const [tab,setTab]=useState('Biglietti');
+  function swap(){setO(d);setD(o);}
+  const tabs=["Biglietti","Altre opzioni","Cerca biglietto/treno","Completa il tuo viaggio"];
+  const times=[];for(let h=5;h<=23;h++)times.push(pad(h)+':00');
+  return(<section className="hero"><div className="wrap">
+    <div className="searchcard">
+      <div className="searchtabs">{tabs.map(t=>(<button key={t} className={tab===t?'active':''} onClick={()=>setTab(t)}>{t}</button>))}</div>
+      <div className="stationrow">
+        <StationInput bare icon="🚉" label="Partenza da" placeholder="Inserisci stazione di partenza" value={o} onChange={setO}/>
+        <button className="swapbtn" onClick={swap} title="Inverti">⇄</button>
+        <StationInput bare icon="🚉" label="Arrivo a" placeholder="Inserisci stazione di arrivo" value={d} onChange={setD}/>
+      </div>
+      <div className="searchgrid">
+        <div className="splitfield">
+          <div className="half"><label>Andata</label><input type="date" value={date} onChange={e=>setDate(e.target.value)}/></div>
+          <div className="half" style={{maxWidth:96,flex:'none'}}><label>Orario</label><select value={time} onChange={e=>setTime(e.target.value)}>{times.map(t=>(<option key={t}>{t}</option>))}</select></div>
+        </div>
+        <div className="splitfield">
+          <div className="half"><label>Ritorno</label><b style={{fontSize:14,color:'var(--tre-grey)',fontWeight:600}}>Aggiungi ritorno</b></div>
+          <div className="half" style={{maxWidth:54,flex:'none',alignItems:'center',justifyContent:'center'}}><span style={{fontSize:20,color:'var(--tre-navy)'}}>＋</span></div>
+        </div>
+        <div className="field box"><div className="ico-lbl">👥 Passeggeri</div><select value={pax} onChange={e=>setPax(+e.target.value)}>{[1,2,3,4,5,6].map(n=>(<option key={n} value={n}>{n} {n>1?'Adulti':'Adulto'}</option>))}</select></div>
+        <div className="field box"><div className="ico-lbl">🎫 Soluzioni</div><select><option>Soluzioni Principali</option><option>Tutte le soluzioni</option></select></div>
+      </div>
+      <div className="ctarow">
+        <a className="coupon" href="#">🎟️ Aggiungi buono sconto</a>
+        <button className="btn-cerca" onClick={()=>onSearch(o,d,date,pax,time)}>CERCA</button>
+      </div>
+    </div>
+  </div></section>);
+}
+
+/* ============================================================
+   11. TRENITALIA — promo banner, info banner, result cards
+   ============================================================ */
+function CiuffyBanner({onOpen,copy}){
+  return(<div className="ciuffybanner"><div className="inner">
+    <div className="cf"><CiuffyFace size={30} bg={false}/></div>
+    <div className="msg"><b>{copy}</b><span>Il tuo assistente di viaggio intelligente cerca, confronta e prenota per te.</span></div>
+    <button className="go" onClick={onOpen}>Prova Ciuffy ✨</button>
+  </div></div>);
+}
+function InfoBanner(){
+  return(<div className="infobox"><div className="inner">
+    <div className="ic">🛠️</div>
+    <div><b>Piano di ammodernamento della rete ferroviaria</b><p>Per l'estate 2026 sono previsti interventi di ammodernamento dell'infrastruttura. Tempi di viaggio e disponibilità dei treni potranno subire variazioni.</p></div>
+  </div></div>);
+}
+function Stepper({active}){
+  return(<div className="stepper">{["Ricerca","Scelta viaggio","Dati e pagamento"].map(s=>(<div key={s} className={"st"+(s===active?' active':'')}>{s}</div>))}</div>);
+}
+function DateStrip({date,onPick}){
+  const base=new Date(date);const days=[];for(let i=-4;i<=4;i++){const x=new Date(base);x.setDate(x.getDate()+i);days.push(x);}
+  const shift=n=>{const x=new Date(base);x.setDate(x.getDate()+n);onPick(dayKey(x));};
+  return(<div className="datestrip"><div className="inner">
+    <button className="dnav" onClick={()=>shift(-1)}>‹</button>
+    {days.map(x=>{const k=dayKey(x);return(<div key={k} className={"dcell"+(k===date?' sel':'')} onClick={()=>onPick(k)}>{WD_IT[x.getDay()]}<b>{x.getDate()}</b>{MO_IT[x.getMonth()].toUpperCase()}</div>);})}
+    <button className="dnav" onClick={()=>shift(1)}>›</button>
+  </div></div>);
+}
+function ResultTrainCard({t,onBook}){
+  return(<div className="tcard"><div className="row">
+    <div>
+      <div className="badges"><span className="tcatp" style={{color:t.color}}>{t.catName}</span><span className="tnum">{t.id}</span></div>
+      <div className="tjourney">
+        <div><div className="tm">{minToHHMM(t.dep)}</div><div className="stn">{t.depStation}</div></div>
+        <div className="tdur">{durLabel(t.travel)}<div className="dl"></div>Diretto</div>
+        <div><div className="tm">{minToHHMM(t.arr)}</div><div className="stn">{t.arrStation}</div></div>
+      </div>
+    </div>
+    <div className="tchg">{t.stops} fermate</div>
+    <div className="tprice"><div className="ap">a partire da</div><div className="pv">{eur(t.price)}</div>
+      <button className="btn btn-red" style={{marginTop:7,padding:'8px 18px'}} onClick={()=>onBook(t)}>Seleziona</button></div>
+  </div></div>);
+}
+function RecommendationCard({rec,onBook}){
+  const t=rec.train;
+  return(<div className="reccard">
+    <div className="rhead"><span className="cf"><CiuffyFace size={20} bg={false}/></span> Ciuffy consiglia<span className="why">{rec.reason}</span></div>
+    <div className="rbody">
+      <div>
+        <div className="badges"><span className="tcatp" style={{color:t.color}}>{t.catName}</span><span className="tnum">{t.id}</span></div>
+        <div className="tjourney">
+          <div><div className="tm" style={{color:'#6b21a8'}}>{minToHHMM(t.dep)}</div><div className="stn">{t.depStation}</div></div>
+          <div className="tdur">{durLabel(t.travel)}<div className="dl"></div>Diretto</div>
+          <div><div className="tm" style={{color:'#6b21a8'}}>{minToHHMM(t.arr)}</div><div className="stn">{t.arrStation}</div></div>
+        </div>
+        <div className="recperks">{rec.perks.map(p=>(<span className="recperk" key={p}>{p}</span>))}</div>
+      </div>
+      <div className="recprice">{rec.savings>0&&<div className="old">{eur(rec.fullPrice)}</div>}<div className="pv">{eur(rec.price)}</div><div style={{fontSize:11,color:'var(--tre-grey)'}}>a persona</div></div>
+      <div><button className="btn btn-purple" style={{padding:'11px 22px'}} onClick={()=>onBook(rec)}>Seleziona</button></div>
+    </div>
+  </div>);
+}
+function ResultsView({trains,query,rec,onBook,onBookRec,onModify,onDate,onAskAI}){
+  const list=rec?trains.filter(t=>t.id!==rec.train.id):trains;
+  return(<div>
+    <div className="bookbar"><div className="wrap">
+      <div className="t-logo"><FSmark size={38}/><div className="txt"><b style={{fontSize:16}}>TRENITALIA</b></div></div>
+      <Stepper active="Scelta viaggio"/>
+      <div className="cartbox">🛒 Prezzo totale <b>0,00€</b></div>
+    </div></div>
+    <div className="routehead">
+      <div><h2>{query.o} → {query.d}</h2><div className="meta">{fmtDateIt(query.date)} {query.time||''} • {query.pax} {query.pax>1?'Adulti':'Adulto'}</div></div>
+      <div style={{display:'flex',gap:10,flexWrap:'wrap'}}><button className="modi" onClick={onModify}>Modifica</button><button className="btn btn-ai" onClick={onAskAI}>✨ Chiedi a Ciuffy</button></div>
+    </div>
+    <DateStrip date={query.date} onPick={onDate}/>
+    <div className="resultwrap">
+      <div className="viaglabel"><h3>Viaggio di andata</h3><div className="ord">Ordina per: Orario di partenza ▾</div></div>
+      {trains.length===0&&<div className="card">Nessuna soluzione diretta trovata per questa tratta. Prova un'altra combinazione.</div>}
+      {rec&&<RecommendationCard rec={rec} onBook={onBookRec}/>}
+      {list.map(t=>(<ResultTrainCard key={t.id} t={t} onBook={onBook}/>))}
+      <button className="btn btn-ghost" style={{marginTop:10}} onClick={onModify}>← Torna alla ricerca</button>
+    </div>
+  </div>);
+}
+function HomeSections({onSearch}){
+  const offers=[
+    {tag:"SUPER ECONOMY",h:"Frecce da 19,90€",p:"Posti a tariffa Super Economy su Frecciarossa e Frecciargento. Disponibilità limitata."},
+    {tag:"UNDER 30",h:"-50% per i giovani",p:"Sconto dedicato agli under 30 con CartaFRECCIA Giovani su tutte le Frecce."},
+    {tag:"REGIONALE",h:"Abbonamenti smart",p:"Abbonamenti mensili e settimanali per i tuoi spostamenti regionali quotidiani."},
+    {tag:"A/R WEEKEND",h:"Andata e ritorno",p:"Tariffe speciali per i viaggi nel fine settimana, andata e ritorno scontati."}
+  ];
+  const services=[
+    {i:"🎫",h:"Acquista biglietti",p:"Frecce, Intercity, Regionali e treni internazionali in pochi click."},
+    {i:"🕐",h:"Orari e soluzioni",p:"Consulta gli orari aggiornati e pianifica il tuo viaggio."},
+    {i:"📍",h:"Stato del treno",p:"Verifica partenze, arrivi e ritardi in tempo reale."},
+    {i:"💳",h:"CartaFRECCIA",p:"Il programma fedeltà: accumula punti e accedi a vantaggi esclusivi."},
+    {i:"♿",h:"Assistenza Sala Blu",p:"Servizio di assistenza per persone con disabilità e ridotta mobilità."},
+    {i:"🏢",h:"Servizi in stazione",p:"FRECCIALounge, deposito bagagli, parcheggi e ristorazione."}
+  ];
+  return(<div>
+    <div className="section">
+      <h2>Offerte e promozioni</h2><div className="sub">Le migliori tariffe per viaggiare in tutta Italia</div>
+      <div className="cardgrid">{offers.map((o,i)=>(<div className="card" key={i}><span className="tag">{o.tag}</span>
+        <h3 style={{marginTop:10}}>{o.h}</h3><p>{o.p}</p>
+        <button className="btn btn-ghost" style={{marginTop:12,padding:'7px 14px'}}>Scopri →</button></div>))}</div>
+    </div>
+    <div className="section" style={{paddingTop:6}}>
+      <h2>I nostri servizi</h2><div className="sub">Tutto quello che ti serve per il tuo viaggio</div>
+      <div className="cardgrid">{services.map((s,i)=>(<div className="card" key={i}><div className="ico">{s.i}</div><h3>{s.h}</h3><p>{s.p}</p></div>))}</div>
+    </div>
+  </div>);
+}
+function GenericPage({title,intro,items}){
+  return(<div className="section"><h2>{title}</h2><div className="sub">{intro}</div>
+    <div className="cardgrid">{items.map((it,i)=>(<div className="card" key={i}><div className="ico">{it.i}</div><h3>{it.h}</h3><p>{it.p}</p></div>))}</div>
+  </div>);
+}
+function Footer(){
+  const cols=[["Viaggia con noi","Frecciarossa","Frecciargento","Intercity","Regionale","Treni internazionali"],
+    ["Servizi","Orari","Stato treno","Rimborsi","Cambio biglietto","Assistenza Sala Blu"],
+    ["Azienda","Chi siamo","Lavora con noi","Sala stampa","Sostenibilità","Investor relations"]];
+  return(<footer className="t-footer"><div className="wrap">
+    <div><div className="t-logo" style={{marginBottom:12}}><FSmark size={36}/><div className="txt"><b style={{color:'#fff'}}>TRENITALIA</b><span style={{color:'#aeb9c4'}}>GRUPPO FERROVIE DELLO STATO</span></div></div>
+      <p style={{fontSize:13,maxWidth:280}}>Simulazione dimostrativa a scopo presentazione. Powered by AI Passenger Flow Optimization.</p></div>
+    {cols.map((c,i)=>(<div key={i}><h4>{c[0]}</h4>{c.slice(1).map(l=>(<a key={l} href="#">{l}</a>))}</div>))}
+    <div className="copy">© 2026 Trenitalia S.p.A. — Demo · Ciuffy AI Operations showcase. Tutti i dati sono sintetici e generati in modo deterministico.</div>
+  </div></footer>);
+}
+function LoginPage({onLogin}){
+  const [email,setEmail]=useState('');const [pw,setPw]=useState('');const [err,setErr]=useState('');
+  function submit(){const p=PERSONAS.find(x=>x.email.toLowerCase()===email.trim().toLowerCase());if(p&&pw.trim())onLogin(p);else setErr('Credenziali non valide. Scegli un account demo qui sotto.');}
+  return(<div className="loginpage">
+    <div className="loginleft">
+      <div style={{display:'flex',alignItems:'center',gap:12,marginBottom:24}}><FSmark/><div><b style={{fontSize:20,display:'block'}}>TRENITALIA</b><span style={{fontSize:10,opacity:.85}}>GRUPPO FERROVIE DELLO STATO ITALIANE</span></div></div>
+      <h2>Demand Shaping intelligente per la rete italiana</h2>
+      <p>Accedi con uno dei profili dimostrativi per vedere come l'architettura AI genera raccomandazioni diverse in base al passeggero.</p>
+      <div className="pts">
+        <div>🧠 6 layer: dati, forecasting, segmentazione, incentivi, decisione, redistribuzione</div>
+        <div>🎯 Raccomandazioni personalizzate per ogni segmento passeggeri</div>
+        <div>📊 Dashboard di explainability per stakeholder e consulenti</div>
+      </div>
+    </div>
+    <div className="loginright">
+      <h1>Area riservata</h1><div className="sub">Accedi al tuo profilo CartaFRECCIA</div>
+      <div className="loginform">
+        <div className="field-r"><label>Email</label><input value={email} onChange={e=>{setEmail(e.target.value);setErr('')}} placeholder="nome@email.it"/></div>
+        <div className="field-r"><label>Password</label><input type="password" value={pw} onChange={e=>{setPw(e.target.value);setErr('')}} placeholder="••••••"/></div>
+        {err&&<div className="loginerr">{err}</div>}
+        <button className="btn btn-red" style={{justifyContent:'center',padding:'13px'}} onClick={submit}>Accedi</button>
+      </div>
+      <div className="demoacc">
+        <div className="dahdr">Demo Accounts <span>password: demo</span></div>
+        {PERSONAS.map(p=>(<button key={p.id} className="dacard" onClick={()=>onLogin(p)}>
+          <div className="di">{p.icon}</div>
+          <div style={{minWidth:0}}><div className="dn">{p.name}</div><div className="de">{p.email}</div></div>
+          <div className="dseg">{p.segment}</div>
+        </button>))}
+      </div>
+    </div>
+  </div>);
+}
+function AccountPage({persona}){
+  const p=persona;
+  return(<div className="acctwrap">
+    <div className="accthead">
+      <div className="av">{p.icon}</div>
+      <div style={{flex:1}}><h2>{p.name}</h2><div className="em">{p.email}</div><span className="lt">{p.loyalty}</span></div>
+      <div style={{textAlign:'right'}}><div style={{fontSize:12,opacity:.85}}>Segmento AI</div><div style={{fontSize:18,fontWeight:800}}>{p.segment}</div></div>
+    </div>
+    <div className="acctgrid">
+      <div className="acctcard"><h3>📇 Profilo viaggiatore</h3>
+        <div className="acctrow"><span>Segmento</span><b>{p.segment}</b></div>
+        <div className="acctrow"><span>Tessera fedeltà</span><b>{p.loyalty}</b></div>
+        <div className="acctrow"><span>Iscritto</span><b>{p.member}</b></div>
+        <div className="acctrow"><span>Tratta abituale</span><b>{p.corridor}</b></div>
+        <div className="acctrow"><span>Frequenza</span><b>{p.freq}</b></div>
+        <div className="acctrow" style={{borderBottom:'none'}}><span>Valore cliente (LTV)</span><b>€{p.value.toLocaleString('it-IT')}</b></div>
+      </div>
+      <div className="acctcard"><h3>📊 Attributi comportamentali (input AI)</h3>
+        <div style={{fontSize:13,color:'var(--tre-grey)'}}>Flessibilità di orario</div>
+        <div className="scorebar"><i style={{width:(p.flex*100)+'%'}}></i></div>
+        <div style={{textAlign:'right',fontSize:12,color:'var(--tre-navy)',fontWeight:700,marginTop:3}}>{Math.round(p.flex*100)}/100</div>
+        <div style={{fontSize:13,color:'var(--tre-grey)',marginTop:12}}>Sensibilità al prezzo</div>
+        <div className="scorebar"><i style={{width:(p.priceSens*100)+'%'}}></i></div>
+        <div style={{textAlign:'right',fontSize:12,color:'var(--tre-navy)',fontWeight:700,marginTop:3}}>{Math.round(p.priceSens*100)}/100</div>
+        <div className="acctrow" style={{marginTop:12}}><span>Elasticità al prezzo (ε)</span><b className="mono">{p.elasticity}</b></div>
+        <div className="acctrow" style={{borderBottom:'none'}}><span>Propensione ad accettare incentivi</span><b>{Math.round(p.accept*100)}%</b></div>
+      </div>
+      <div className="acctcard"><h3>🧭 Profilo storico &amp; preferenze</h3>
+        {p.traits.map(t=>(<div className="trait" key={t}>{t}</div>))}
+      </div>
+      <div className="acctcard"><h3>🗓️ Riepilogo viaggi (sintetico)</h3>
+        <div className="acctrow"><span>Viaggi nel trimestre</span><b>{p.tripsQ}</b></div>
+        <div className="acctrow"><span>Tratta più frequente</span><b>{p.corridor}</b></div>
+        <div className="acctrow"><span>Tasso di puntualità percepito</span><b>{p.priority==='reliability'?'critico':p.priority==='premium'?'molto alto':'medio'}</b></div>
+        <div className="acctrow" style={{borderBottom:'none'}}><span>Canale preferito</span><b>App CartaFRECCIA</b></div>
+      </div>
+    </div>
+    <div className="aiprofile"><div className="cf"><CiuffyFace size={28} bg={false}/></div>
+      <div><b>Come Ciuffy usa questo profilo</b><p>{p.expect}.</p></div>
+    </div>
+  </div>);
+}
+
+/* ============================================================
+   12. PURCHASE PAGE
+   ============================================================ */
+function PurchasePage({train,ctx,pipeline,incentive,onBack,onConfirmed}){
+  const [pay,setPay]=useState('card');
+  const [seat,setSeat]=useState(null);
+  const [done,setDone]=useState(false);
+  const seatSeed=useMemo(()=>rng(train.id+'seatmap'),[train.id]);
+  const seats=useMemo(()=>{const out=[];const rows=6;const cols=['A','B','','C','D'];
+    for(let r=1;r<=rows;r++)for(const c of cols){if(c===''){out.push({aisle:true,k:'a'+r});continue;}
+      out.push({k:c+r,occ:seatSeed()<train.occPct/100*0.9});}return out;},[train.id]);
+  const disc=incentive?incentive.disc:0;
+  const subtotal=round(train.price*ctx.passengers,2);
+  const fees=round(0,2);
+  const total=round(Math.max(0,subtotal-(disc*ctx.passengers)),2);
+  if(done)return(<div className="confirm-screen">
+    <div className="big-check">✓</div>
+    <h2 style={{fontSize:24}}>Acquisto confermato</h2>
+    <p style={{color:'var(--tre-grey)',margin:'8px 0 18px'}}>Il tuo biglietto per <b>{train.depStation} → {train.arrStation}</b> è stato emesso. Riceverai il PNR e il biglietto elettronico via email.</p>
+    <div className="pcard" style={{textAlign:'left',background:'var(--tre-soft)'}}>
+      <div className="totalrow"><span>Treno</span><b>{train.catName} {train.id}</b></div>
+      <div className="totalrow"><span>Partenza</span><b>{minToHHMM(train.dep)} · {train.date}</b></div>
+      <div className="totalrow"><span>Posto</span><b>{seat||'Assegnazione automatica'}</b></div>
+      <div className="totalrow"><span>PNR</span><b className="mono">{('TKT'+hashStr(train.id+train.date).toString(36).toUpperCase()).slice(0,9)}</b></div>
+      <div className="totalrow big"><span>Totale pagato</span><span>{eur(total)}</span></div>
+    </div>
+    <button className="btn btn-red" style={{marginTop:18,width:'100%',justifyContent:'center'}} onClick={onConfirmed}>Torna alla home</button>
+  </div>);
+  return(<div className="purchase">
+    <div className="crumbs"><span>Ricerca</span> › <span>Soluzioni</span> › <b>Acquisto</b></div>
+    <div className="purchgrid">
+      <div>
+        <div className="pcard"><h3>🚆 Dettagli del treno</h3>
+          <div className="trainrow" style={{margin:0,border:'none',padding:0,gridTemplateColumns:'110px 1fr'}}>
+            <div className="catpill" style={{background:train.color,alignSelf:'start'}}>{train.catName}</div>
+            <div className="times"><div><div className="h">{minToHHMM(train.dep)}</div><div style={{fontSize:12,color:'var(--tre-grey)'}}>{train.depStation}</div></div>
+              <div className="ln"></div><div style={{textAlign:'right'}}><div className="h">{minToHHMM(train.arr)}</div><div style={{fontSize:12,color:'var(--tre-grey)'}}>{train.arrStation}</div></div></div>
+          </div>
+          <div style={{display:'flex',gap:18,marginTop:12,fontSize:13,color:'var(--tre-grey)',flexWrap:'wrap'}}>
+            <span>Treno <b className="mono">{train.id}</b></span><span>Durata {durLabel(train.travel)}</span><span>{train.stops} fermate</span><span>{train.dist} km</span><span>Classi: {train.classes.join(', ')}</span></div>
+        </div>
+        <div className="pcard"><h3>👤 Dati passeggero</h3>
+          <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:12}}>
+            <div className="field-r"><label>Nome</label><input defaultValue="Mario"/></div>
+            <div className="field-r"><label>Cognome</label><input defaultValue="Rossi"/></div>
+            <div className="field-r"><label>Email</label><input defaultValue="mario.rossi@email.it"/></div>
+            <div className="field-r"><label>CartaFRECCIA (opz.)</label><input placeholder="Numero carta fedeltà"/></div>
+          </div>
+          <p style={{fontSize:12.5,color:'var(--tre-grey)',marginTop:10}}>{ctx.passengers} passegg. · tariffa applicata per persona</p>
+        </div>
+        <div className="pcard"><h3>💺 Selezione posto</h3>
+          <div style={{display:'flex',gap:24,flexWrap:'wrap',alignItems:'flex-start'}}>
+            <div className="seatmap">{seats.map(s=>s.aisle?<div key={s.k} className="seat aisle"></div>:
+              <div key={s.k} className={"seat"+(s.occ?' occ':seat===s.k?' sel':'')} onClick={()=>!s.occ&&setSeat(s.k)}>{s.k}</div>)}</div>
+            <div style={{fontSize:13,color:'var(--tre-grey)'}}>
+              <div style={{display:'flex',gap:8,alignItems:'center',marginBottom:8}}><span className="seat" style={{width:22,height:22}}></span> Disponibile</div>
+              <div style={{display:'flex',gap:8,alignItems:'center',marginBottom:8}}><span className="seat occ" style={{width:22,height:22}}></span> Occupato</div>
+              <div style={{display:'flex',gap:8,alignItems:'center'}}><span className="seat sel" style={{width:22,height:22}}></span> Selezionato</div>
+              {incentive&&incentive.perks.includes("Guaranteed seat")&&<div className="tag" style={{marginTop:14,background:'#ede9fe',color:'#7b2ff7'}}>Posto garantito incluso dall'AI</div>}
+            </div>
+          </div>
+        </div>
+        <div className="pcard"><h3>💳 Pagamento</h3>
+          {[["card","Carta di credito","VISA"],["debit","Carta di debito","MAESTRO"],["apple","Apple Pay","Pay"],["google","Google Pay","GPay"],["paypal","PayPal","PayPal"]].map(([k,n,lg])=>(
+            <div key={k} className={"payopt"+(pay===k?' sel':'')} onClick={()=>setPay(k)}><div className="radio"></div>{n}<span className="paylogo" style={{color:k==='paypal'?'#003087':k==='apple'?'#000':k==='google'?'#4285F4':'var(--tre-ink)'}}>{lg}</span></div>))}
+          {(pay==='card'||pay==='debit')&&<div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:12,marginTop:12}}>
+            <div className="field-r" style={{gridColumn:'1/-1'}}><label>Numero carta</label><input placeholder="4242 4242 4242 4242"/></div>
+            <div className="field-r"><label>Scadenza</label><input placeholder="MM/AA"/></div>
+            <div className="field-r"><label>CVV</label><input placeholder="•••"/></div></div>}
+          {pay==='apple'&&<p style={{marginTop:12,color:'var(--tre-grey)',fontSize:13}}>Conferma con Face ID / Touch ID sul tuo dispositivo Apple.</p>}
+          {pay==='google'&&<p style={{marginTop:12,color:'var(--tre-grey)',fontSize:13}}>Verrai reindirizzato a Google Pay per completare il pagamento.</p>}
+          {pay==='paypal'&&<p style={{marginTop:12,color:'var(--tre-grey)',fontSize:13}}>Accedi al tuo conto PayPal per autorizzare il pagamento.</p>}
+        </div>
+      </div>
+      <div className="summary">
+        <div className="pcard"><h3>📋 Riepilogo</h3>
+          <div className="totalrow"><span>{train.depStation} → {train.arrStation}</span></div>
+          <div className="totalrow"><span>{train.catName} · {train.date}</span><span>{minToHHMM(train.dep)}</span></div>
+          <div className="totalrow"><span>Tariffa × {ctx.passengers}</span><span>{eur(subtotal)}</span></div>
+          {incentive&&disc>0&&<div className="totalrow" style={{color:'var(--acc-purple)'}}><span>Incentivo AI ({incentive.label})</span><span>−{eur(disc*ctx.passengers)}</span></div>}
+          {incentive&&incentive.perks.length>0&&<div style={{margin:'8px 0'}}>{incentive.perks.map(p=>(<span key={p} className="tag" style={{marginRight:6,marginBottom:6,background:'#ede9fe',color:'#7b2ff7'}}>✓ {p}</span>))}</div>}
+          <div className="totalrow"><span>Diritti di prevendita</span><span>{eur(fees)}</span></div>
+          <div className="totalrow big"><span>Totale</span><span>{eur(total)}</span></div>
+          <button className="btn btn-red" style={{width:'100%',justifyContent:'center',marginTop:14,padding:'13px'}} onClick={()=>setDone(true)}>Paga {eur(total)}</button>
+          <button className="btn btn-ghost" style={{width:'100%',justifyContent:'center',marginTop:8}} onClick={onBack}>← Indietro</button>
+          <p style={{fontSize:11.5,color:'var(--tre-grey)',marginTop:12,textAlign:'center'}}>Pagamento sicuro · Condizioni tariffa: modificabile fino a 1h prima · rimborso secondo regolamento.</p>
+        </div>
+      </div>
+    </div>
+  </div>);
+}
+
+/* ============================================================
+   13. AI BACKEND — reusable step panels (used by full-screen + dashboard)
+   ============================================================ */
+function StepForecast({pl}){
+  const f=pl.forecast;
+  return(<div className="panel"><div className="ptag">Layer 2 · Demand Forecasting</div>
+    <h3>🧠 Temporal Fusion Transformer <span className="pill p">TFT · attention-based</span></h3>
+    <p className="pdesc">Multi-horizon probabilistic forecast of booking accumulation and occupancy at departure, conditioned on deterministic synthetic history.</p>
+    <div className="grid4" style={{marginBottom:16}}>
+      <div className="metric"><div className="l">Current occupancy</div><div className="v">{pct(f.currentOcc)}</div><div className="d" style={{color:'#8a7aa6'}}>live snapshot</div></div>
+      <div className="metric"><div className="l">Predicted occupancy</div><div className="v" style={{color:occColor(f.predictedOcc)}}>{pct(f.predictedOcc)}</div><div className="d" style={{color:'#8a7aa6'}}>at departure</div></div>
+      <div className="metric"><div className="l">Confidence interval (95%)</div><div className="v mono">{f.ciLow}–{f.ciHigh}%</div><div className="d" style={{color:'#8a7aa6'}}>±{f.ciHalf} pts</div></div>
+      <div className="metric"><div className="l">Predicted load factor</div><div className="v">{f.loadFactor.toFixed(3)}</div><div className="d" style={{color:'#8a7aa6'}}>seats sold / capacity</div></div>
+    </div>
+    <div className="grid2">
+      <div className="subbox"><h4>Booking accumulation curve (cumulative load %)</h4>
+        <LineChart series={[f.curve.map(c=>c.cum)]} labels={f.curve.map(c=>'-'+c.day+'d')} yMax={100}
+          band={{hi:f.curve.map(c=>Math.min(100,c.cum+f.ciHalf)),lo:f.curve.map(c=>Math.max(0,c.cum-f.ciHalf))}}/>
+        <p style={{fontSize:11.5,color:'#8a7aa6',marginTop:8}}>Logistic accumulation over {f.horizonDays}-day horizon; shaded = 95% confidence band. Endpoint = predicted load {pct(f.predictedOcc)}.</p>
+      </div>
+      <div className="subbox"><h4>Seasonal occupancy history (8 weeks)</h4>
+        <BarChart data={f.occHist.map((h,i)=>({l:h.w,v:h.occ,hi:i===f.occHist.length-1}))} color="#7b2ff7"/>
+        <p style={{fontSize:11.5,color:'#8a7aa6',marginTop:8}}>Synthetic seasonal profile feeding the encoder; latest week anchors the {pct(f.currentOcc)} current snapshot.</p>
+      </div>
+    </div>
+  </div>);
+}
+function StepSegment({pl}){
+  const s=pl.segmentation;
+  return(<div className="panel"><div className="ptag">Layer 3 · Passenger Segmentation</div>
+    <h3>🌲 XGBoost Classification Engine <span className="pill p">gradient boosting</span></h3>
+    <p className="pdesc">Gradient-boosted trees classify the passenger profile and estimate price elasticity from engineered features.</p>
+    <div className="grid3">
+      <div className="subbox"><h4>Passenger features (input vector)</h4>
+        <table className="dtable"><tbody>{Object.entries(s.features).map(([k,v])=>(<tr key={k}><td>{k}</td><td className="r mono">{v}</td></tr>))}</tbody></table>
+      </div>
+      <div className="subbox"><h4>Segment probabilities (softmax)</h4>
+        <div className="bars">{s.segProbs.map(sp=>(<div className="barrow" key={sp.seg}><div className="bl">{sp.seg}</div><div className="bt"><i style={{width:(sp.p*100)+'%'}}></i></div><div className="bv">{pct(sp.p*100)}</div></div>))}</div>
+        <div style={{marginTop:12}}><span className="pill p">Predicted segment: {s.segment}</span></div>
+      </div>
+      <div className="subbox"><h4>Feature importance (gain)</h4>
+        <div className="bars">{s.featImp.map(fi=>(<div className="barrow" key={fi.f}><div className="bl">{fi.f}</div><div className="bt"><i style={{width:(fi.v*100/s.featImp[0].v)+'%'}}></i></div><div className="bv">{(fi.v*100).toFixed(1)}%</div></div>))}</div>
+      </div>
+    </div>
+    <div className="grid3" style={{marginTop:16}}>
+      <div className="metric"><div className="l">Predicted segment</div><div className="v" style={{fontSize:20}}>{s.segment}</div></div>
+      <div className="metric"><div className="l">Price elasticity (ε)</div><div className="v mono">{s.elasticity}</div><div className="d" style={{color:'#8a7aa6'}}>{Math.abs(s.elasticity)>1?'elastic demand':'inelastic demand'}</div></div>
+      <div className="metric"><div className="l">Base acceptance prob.</div><div className="v">{pct(s.acceptanceBase*100)}</div><div className="d" style={{color:'#8a7aa6'}}>pre-incentive</div></div>
+    </div>
+  </div>);
+}
+function StepNetwork({pl}){
+  const n=pl.network;
+  const risk=(v)=>v>=0.6?'r':v>=0.3?'y':'g';
+  return(<div className="panel"><div className="ptag">Step 3 · Real-Time Network Data Layer</div>
+    <h3>📡 Live Operational Metrics <span className="pill g"><span className="pulse-dot" style={{background:'#0d9f6e'}}></span> streaming</span></h3>
+    <p className="pdesc">Real-time seat inventory and risk indicators for the requested service. These values are the single source of truth for all downstream calculations.</p>
+    <div className="grid4" style={{marginBottom:16}}>
+      <div className="metric"><div className="l">Total seat inventory</div><div className="v">{n.totalSeats}</div></div>
+      <div className="metric"><div className="l">Occupied seats</div><div className="v" style={{color:'#dc2626'}}>{n.occupied}</div></div>
+      <div className="metric"><div className="l">Available seats</div><div className="v" style={{color:'#0d9f6e'}}>{n.available}</div></div>
+      <div className="metric"><div className="l">Occupancy</div><div className="v" style={{color:occColor(n.occupancyPct)}}>{pct(n.occupancyPct)}</div><div className="d" style={{color:'#8a7aa6'}}>{n.occupied}/{n.totalSeats}</div></div>
+    </div>
+    <div className="grid4">
+      {[["Overcrowding prob.",n.overcrowdProb],["Delay probability",n.delayProb],["Churn risk score",n.churnRisk],["Service stress index",n.serviceStress]].map(([l,v])=>(
+        <div className="metric" key={l}><div className="l">{l}</div><div className="v mono" style={{color:risk(v)==='r'?'#dc2626':risk(v)==='y'?'#b45309':'#0d9f6e'}}>{(v*100).toFixed(1)}%</div>
+          <div className="bt" style={{height:6,borderRadius:4,background:'#efe6fb',marginTop:8,overflow:'hidden'}}><i style={{display:'block',height:'100%',width:(v*100)+'%',background:risk(v)==='r'?'#dc2626':risk(v)==='y'?'#f59e0b':'#16a34a'}}></i></div>
+        </div>))}
+    </div>
+  </div>);
+}
+function StepEcon({pl}){
+  const e=pl.econ,b=e.beta;
+  return(<div className="panel"><div className="ptag">Layer 4 · Incentive Optimization — Econometric B(t)</div>
+    <h3>📐 Net Benefit Function B(t) <span className="pill p">structural model</span></h3>
+    <p className="pdesc">Closed-form net-benefit of redistributing demand. Every input is traceable to the forecasting, segmentation and network layers above.</p>
+    <div className="eqbox" style={{marginBottom:16}}>
+      B(t) = <span className="hl">β₁</span>·ΔRefund + <span className="hl">β₂</span>·ΔLoad + <span className="hl">β₃</span>·ΔChurnLTV − <span className="hl">β₄</span>·OpEx<br/>
+      &nbsp;&nbsp;= <span className="c">{b.b1}</span>·<span className="v">{eur(e.dRefund)}</span> + <span className="c">{b.b2}</span>·<span className="v">{e.dLoad}</span> + <span className="c">{b.b3}</span>·<span className="v">{eur(e.dChurnLTV)}</span> − <span className="c">{b.b4}</span>·<span className="v">{eur(e.opEx)}</span><br/>
+      &nbsp;&nbsp;= <span className="v">{eur(round(b.b1*e.dRefund,2))}</span> + <span className="v">{eur(round(b.b2*e.dLoad,2))}</span> + <span className="v">{eur(round(b.b3*e.dChurnLTV,2))}</span> − <span className="v">{eur(e.opEx)}</span><br/>
+      &nbsp;&nbsp;<b>B(t) = <span style={{color:'#0d9f6e'}}>{eur(e.B)}</span></b> net network benefit
+    </div>
+    <div className="grid2">
+      <div className="subbox"><h4>Variable definitions &amp; inputs</h4>
+        <table className="dtable"><thead><tr><th>Term</th><th>Definition</th><th className="r">Value</th></tr></thead><tbody>
+          <tr><td>ΔRefund</td><td>Avoided refund liability ({e.shiftedPax} pax × {eur(e.refundPerPax)})</td><td className="r mono">{eur(e.dRefund)}</td></tr>
+          <tr><td>ΔLoad</td><td>Load relief (before {pct(e.loadBefore*100)} → after {pct(e.loadAfter*100)})</td><td className="r mono">{e.dLoad}</td></tr>
+          <tr><td>ΔChurnLTV</td><td>Retained LTV ({e.shiftedPax}×{eur(e.ltvPerPax)}×{pct(e.churnReduction*100)})</td><td className="r mono">{eur(e.dChurnLTV)}</td></tr>
+          <tr><td>OpEx</td><td>Incentive spend ({e.shiftedPax} pax × incentive)</td><td className="r mono">{eur(e.opEx)}</td></tr>
+        </tbody></table>
+      </div>
+      <div className="subbox"><h4>Coefficients &amp; contribution</h4>
+        <table className="dtable"><thead><tr><th>Coeff.</th><th className="r">Value</th><th className="r">Contribution</th></tr></thead><tbody>
+          <tr><td>β₁ (refund)</td><td className="r mono">{b.b1}</td><td className="r mono" style={{color:'#0d9f6e'}}>+{eur(round(b.b1*e.dRefund,2))}</td></tr>
+          <tr><td>β₂ (load)</td><td className="r mono">{b.b2}</td><td className="r mono" style={{color:'#0d9f6e'}}>+{eur(round(b.b2*e.dLoad,2))}</td></tr>
+          <tr><td>β₃ (churn LTV)</td><td className="r mono">{b.b3}</td><td className="r mono" style={{color:'#0d9f6e'}}>+{eur(round(b.b3*e.dChurnLTV,2))}</td></tr>
+          <tr><td>β₄ (opex)</td><td className="r mono">{b.b4}</td><td className="r mono" style={{color:'#dc2626'}}>−{eur(e.opEx)}</td></tr>
+          <tr style={{fontWeight:700}}><td>B(t)</td><td></td><td className="r mono" style={{color:'#0d9f6e'}}>{eur(e.B)}</td></tr>
+        </tbody></table>
+      </div>
+    </div>
+  </div>);
+}
+function StepPPO({pl}){
+  const p=pl.ppo;
+  return(<div className="panel"><div className="ptag">Layer 4 · Incentive Optimization — PPO Reinforcement Learning</div>
+    <h3>🤖 PPO Incentive Agent <span className="pill p">policy gradient</span></h3>
+    <p className="pdesc">Objective — {p.objective}. The agent evaluates candidate incentive actions and selects the policy maximizing expected reward under the €4 cost constraint.</p>
+    <div className="subbox" style={{marginBottom:16}}><h4>Candidate actions · reward evaluation</h4>
+      <table className="dtable"><thead><tr><th>Candidate incentive</th><th className="r">Exp. acceptance</th><th className="r">Cost / shifted pax</th><th className="r">Reward</th><th className="r">Status</th></tr></thead><tbody>
+        {p.candidates.map(c=>(<tr key={c.label} style={c.label===p.selected.label?{background:'rgba(161,0,255,.12)'}:{}}>
+          <td>{c.label}{c.label===p.selected.label&&<span className="pill p" style={{marginLeft:8}}>SELECTED</span>}</td>
+          <td className="r mono">{pct(c.acc*100)}</td>
+          <td className="r mono" style={{color:c.cost>4?'#dc2626':'#e8e8ff'}}>{eur(c.cost)}</td>
+          <td className="r mono" style={{color:c.reward>0?'#0d9f6e':'#dc2626'}}>{c.reward}</td>
+          <td className="r">{c.feasible?<span className="pill g">feasible</span>:<span className="pill r">over cap</span>}</td>
+        </tr>))}
+      </tbody></table>
+    </div>
+    <div className="grid2">
+      <div className="subbox"><h4>Reward function</h4>
+        <div className="eqbox" style={{fontSize:13}}>R(a) = E[accept|a]·BenefitPerPax<br/>&nbsp;&nbsp;&nbsp;&nbsp;− λ·Cost(a)·E[accept|a]<br/><br/>
+        <span className="c">constraint:</span> Cost(a) ≤ <span className="v">€4.00</span> / shifted pax<br/>
+        <span className="c">selected:</span> <span className="v">{p.selected.label}</span></div>
+        <div className="flowline" style={{marginTop:14}}><span className="pill y">Exploration</span><span className="ar">→</span> sampled 5 candidate actions <span className="ar">→</span><span className="pill g">Exploitation</span> argmax reward</div>
+      </div>
+      <div className="subbox"><h4>Selected policy</h4>
+        <div className="grid2">
+          <div className="metric"><div className="l">Incentive</div><div className="v" style={{fontSize:16}}>{p.selected.label}</div></div>
+          <div className="metric"><div className="l">Cost / pax</div><div className="v mono">{eur(p.selected.cost)}</div></div>
+          <div className="metric"><div className="l">Acceptance prob.</div><div className="v">{pct(p.acceptanceProb*100)}</div></div>
+          <div className="metric"><div className="l">Total OpEx</div><div className="v mono">{eur(p.opEx)}</div></div>
+        </div>
+        <div style={{marginTop:10}}>{p.selected.perks.map(pk=>(<span key={pk} className="pill p" style={{marginRight:6,marginBottom:6}}>{pk}</span>))}</div>
+      </div>
+    </div>
+  </div>);
+}
+
+/* ============================================================
+   14. AI FULL-SCREEN SEQUENTIAL VISUALIZATION
+   ============================================================ */
+function PersonaBadge({pl}){
+  const p=pl.meta.persona;if(!p)return null;
+  return(<div className="personabadge"><div className="pi">{p.icon}</div>
+    <div><b style={{fontSize:13.5}}>{p.name}</b><div style={{fontSize:11.5,opacity:.9}}>{p.segment} · {p.loyalty} · flessibilità {Math.round(p.flex*100)}%</div></div>
+  </div>);
+}
+function StepData({pl}){
+  const n=pl.network,p=pl.meta.persona;
+  const sources=[
+    {k:'GTFS',d:'Orari & rotte standardizzate',type:'open',rec:'7.214 servizi/g'},
+    {k:'ISTAT',d:'Demografia e mobilità',type:'open',rec:'59,0M residenti'},
+    {k:'Meteo & Eventi',d:'Meteo e grandi eventi',type:'open',rec:'feed live'},
+    {k:'CRM',d:'Storico relazione cliente',type:'closed',rec:'2,1M profili'},
+    {k:'Booking',d:'Transazioni di prenotazione',type:'closed',rec:'48,6M/anno'},
+    {k:'Loyalty',d:'CartaFRECCIA',type:'closed',rec:'6,9M iscritti'},
+    {k:'Occupancy',d:'Conteggio posti a bordo',type:'closed',rec:'telemetria live'}
+  ];
+  return(<div className="panel"><div className="ptag">Layer 1 · Data Foundation</div>
+    <h3>🗄️ Ecosistema dati <span className="pill g">7 fonti connesse</span></h3>
+    <p className="pdesc">Dati aperti (GTFS, ISTAT, meteo/eventi) e dati proprietari (CRM, booking, loyalty, occupancy) confluiscono nel feature store che alimenta tutti i modelli a valle.</p>
+    <div className="grid2">
+      <div className="subbox"><h4>Fonti dati &amp; volumi</h4>
+        <table className="dtable"><thead><tr><th>Fonte</th><th>Tipo</th><th className="r">Volume</th></tr></thead><tbody>
+          {sources.map(s=>(<tr key={s.k}><td><b>{s.k}</b><div style={{fontSize:11,color:'var(--acc-dim)'}}>{s.d}</div></td><td>{s.type==='open'?<span className="pill p">open</span>:<span className="pill y">closed</span>}</td><td className="r mono">{s.rec}</td></tr>))}
+        </tbody></table>
+      </div>
+      <div>
+        <div className="subbox" style={{marginBottom:14}}><h4>Telemetria real-time · {pl.meta.train.id}</h4>
+          <div className="grid2">
+            <div className="metric"><div className="l">Posti totali</div><div className="v">{n.totalSeats}</div></div>
+            <div className="metric"><div className="l">Occupati</div><div className="v" style={{color:'#dc2626'}}>{n.occupied}</div></div>
+            <div className="metric"><div className="l">Disponibili</div><div className="v" style={{color:'#0d9f6e'}}>{n.available}</div></div>
+            <div className="metric"><div className="l">Occupazione</div><div className="v" style={{color:occColor(n.occupancyPct)}}>{pct(n.occupancyPct)}</div></div>
+          </div>
+        </div>
+        {p&&<div className="subbox"><h4>Profilo cliente (CRM + Loyalty)</h4>
+          <table className="dtable"><tbody>
+            <tr><td>Cliente</td><td className="r">{p.name}</td></tr>
+            <tr><td>Segmento storico</td><td className="r">{p.segment}</td></tr>
+            <tr><td>Tessera</td><td className="r">{p.loyalty}</td></tr>
+            <tr><td>Viaggi / trimestre</td><td className="r mono">{p.tripsQ}</td></tr>
+            <tr><td>Flessibilità</td><td className="r mono">{Math.round(p.flex*100)}/100</td></tr>
+          </tbody></table>
+        </div>}
+      </div>
+    </div>
+  </div>);
+}
+function StepIncentive({pl}){return(<React.Fragment><StepEcon pl={pl}/><StepPPO pl={pl}/></React.Fragment>);}
+function ExplainFlow({pl}){
+  const s=pl.segmentation,f=pl.forecast,p=pl.ppo,n=pl.network,rec=pl.recommendation,P=pl.meta.persona;
+  const recLabel=rec.mode==='stay'?`Mantieni ${rec.train.id} + ${rec.incentive.label}`:`Sposta su ${rec.train.id} (${minToHHMM(rec.train.dep)}) + ${rec.incentive.label}`;
+  const rows=[
+    {l:'Passenger Features',v:P?`${P.segment} · flex ${Math.round(P.flex*100)}% · price-sens ${Math.round(P.priceSens*100)}%`:'profilo anonimo'},
+    {l:'Segmentation Result',v:`${s.segment} (${pct(s.segProbs[0].p*100)})`},
+    {l:'Elasticity Estimation',v:`ε = ${s.elasticity}`},
+    {l:'Forecasted Congestion',v:`occ. prevista ${pct(f.predictedOcc)} · overcrowd ${pct(n.overcrowdProb*100)}`},
+    {l:'Candidate Incentives',v:`${p.candidates.filter(c=>c.feasible).length} valutati · vincolo ≤ €4/pax`},
+    {l:'PPO Optimization Decision',v:`${p.selected.label} · €${p.selected.cost}/pax · acc ${pct(p.acceptanceProb*100)}`},
+    {l:'Final Recommendation',v:recLabel}
+  ];
+  return(<div className="panel"><div className="ptag">Layer 5 · Decision Support</div>
+    <h3>🧭 Perché questa raccomandazione <span className="pill p">explainability</span></h3>
+    <p className="pdesc">Catena decisionale tracciabile dal profilo passeggero fino alla raccomandazione finale — la stessa logica per ogni stakeholder.</p>
+    <div className="explain">
+      {rows.map((r,i)=>(<React.Fragment key={r.l}>
+        <div className="exrow"><div className="exl">{r.l}</div><div className="exv">{r.v}</div></div>
+        {i<rows.length-1&&<div className="exar">↓</div>}
+      </React.Fragment>))}
+    </div>
+  </div>);
+}
+function StepRedistribution({pl}){
+  const rec=pl.recommendation,e=pl.econ;
+  const before=round(e.loadBefore*100,1),after=round(e.loadAfter*100,1);
+  const channels=[
+    {ic:'📱',n:'App CartaFRECCIA',m:'canale primario · push in-app'},
+    {ic:'✉️',n:'Email personalizzata',m:'offerta dedicata al segmento'},
+    {ic:'🔔',n:'Notifica push',m:'reminder pre-partenza'}
+  ];
+  return(<div className="panel"><div className="ptag">Layer 6 · Demand Redistribution</div>
+    <h3>📡 Esecuzione &amp; redistribuzione <span className="pill p">CartaFRECCIA · email · push</span></h3>
+    <p className="pdesc">L'offerta personalizzata viene erogata ai passeggeri flessibili; il sistema misura accettazione e redistribuzione effettiva (loop di retraining continuo).</p>
+    <div className="grid4" style={{marginBottom:14}}>
+      <div className="metric"><div className="l">Passeggeri redistribuibili</div><div className="v">{e.shiftedPax}</div></div>
+      <div className="metric"><div className="l">Prob. accettazione</div><div className="v">{pct(rec.acceptanceProb*100)}</div></div>
+      <div className="metric"><div className="l">Beneficio netto B(t)</div><div className="v" style={{color:'#0d9f6e'}}>{eur(rec.networkBenefit)}</div></div>
+      <div className="metric"><div className="l">Costo incentivo</div><div className="v mono">{eur(e.opEx)}</div></div>
+    </div>
+    <div className="grid2">
+      <div className="subbox"><h4>Congestione del treno: prima → dopo</h4>
+        <div className="bars">
+          <div className="barrow"><div className="bl">Prima</div><div className="bt"><i style={{width:before+'%',background:'linear-gradient(90deg,#f59e0b,#dc2626)'}}></i></div><div className="bv">{before}%</div></div>
+          <div className="barrow"><div className="bl">Dopo</div><div className="bt"><i style={{width:after+'%',background:'linear-gradient(90deg,#0d9f6e,#34d399)'}}></i></div><div className="bv">{after}%</div></div>
+        </div>
+        <p style={{fontSize:11.5,color:'var(--acc-dim)',marginTop:10}}>{rec.mode==='shift'?`−${pct(rec.occImprovement)} di occupazione sul treno richiesto spostando ${e.shiftedPax} passeggeri.`:'Profilo a bassa flessibilità: nessuno spostamento forzato, focus su affidabilità e posto garantito.'}</p>
+      </div>
+      <div className="subbox"><h4>Canali di erogazione</h4>
+        {channels.map(c=>(<div className="dchan" key={c.n}><div className="dc-ic">{c.ic}</div><div className="dc-n">{c.n}</div><div className="dc-m">{c.m}</div></div>))}
+        <p style={{fontSize:11.5,color:'var(--acc-dim)',marginTop:10}}>Offerta consegnata via canale preferito del cliente; accettazione tracciata per il retraining dei modelli.</p>
+      </div>
+    </div>
+  </div>);
+}
+const STEP_DEFS=[
+  {id:0,name:"Data Foundation",sub:"GTFS · ISTAT · CRM · Booking",logs:["connecting GTFS / ISTAT feeds…","loading CRM + loyalty profile","streaming live occupancy bus","feature store ready ✓"]},
+  {id:1,name:"Demand Forecasting",sub:"Temporal Fusion Transformer",logs:["loading 21-day history…","running TFT · 4 attention heads","decoding multi-horizon quantiles","forecast converged ✓"]},
+  {id:2,name:"Passenger Segmentation",sub:"XGBoost Classifier",logs:["assembling feature vector…","scoring boosted trees","matching CRM segment","elasticity estimated ✓"]},
+  {id:3,name:"Incentive Optimization",sub:"Econometric B(t) + PPO",logs:["solving net benefit B(t)…","sampling candidate incentives","applying €4 cost constraint","optimal policy selected ✓"]},
+  {id:4,name:"Decision Support",sub:"Explainable recommendation",logs:["binding layers 1–4…","building explainability chain","ranking requested vs alternative","recommendation ready ✓"]},
+  {id:5,name:"Demand Redistribution",sub:"CartaFRECCIA · email · push",logs:["selecting delivery channel…","personalizing offer","dispatching to passenger","acceptance tracking on ✓"]}
+];
+const ARCH=[
+ {ic:'🗄️',nm:'Data Foundation',md:'GTFS·ISTAT·CRM·Booking',out:'feature store'},
+ {ic:'📈',nm:'Demand Forecasting',md:'Temporal Fusion Transformer',out:'congestione prevista'},
+ {ic:'🌲',nm:'Passenger Segmentation',md:'XGBoost · clustering',out:'segmento · elasticità'},
+ {ic:'🎯',nm:'Incentive Optimization',md:'Econometrico B(t) · PPO',out:'incentivo ottimale'},
+ {ic:'🧭',nm:'Decision Support',md:'Explainable recommendation',out:'raccomandazione'},
+ {ic:'📡',nm:'Demand Redistribution',md:'CartaFRECCIA · email · push',out:'offerta erogata'}
+];
+function ArchitectureFlow({active=-1,allDone=false}){
+  return(<div className="panel" style={{padding:'15px 18px'}}>
+    <div style={{display:'flex',alignItems:'center',gap:8,marginBottom:11,flexWrap:'wrap'}}>
+      <span className="ptag">AI Architecture</span>
+      <span style={{fontSize:12,color:'var(--acc-dim)'}}>· explainable decision pipeline — i dati fluiscono da sinistra a destra</span>
+    </div>
+    <div className="archflow">
+      {ARCH.map((n,i)=>{
+        const done=allDone||i<active, on=i===active&&!allDone;
+        return(<React.Fragment key={n.nm}>
+          <div className={'archnode '+(done?'ok':on?'on':'')}><div className="ic">{done?'✓':n.ic}</div><div className="nm">{n.nm}</div><div className="md">{n.md}</div></div>
+          {i<ARCH.length-1&&<div className="archarrow"><div className="ar">→</div><div className="lbl">{n.out}</div></div>}
+        </React.Fragment>);
+      })}
+    </div>
+  </div>);
+}
+function AIFullScreen({pl,onComplete,onSkip}){
+  const [step,setStep]=useState(0);
+  const [logs,setLogs]=useState([]);
+  const logRef=useRef();
+  const mounted=useRef(true);
+  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false}},[]);
+  useEffect(()=>{
+    // append logs for current step progressively
+    const def=STEP_DEFS[step];let i=0;
+    const li=setInterval(()=>{
+      if(!mounted.current)return;
+      setLogs(L=>[...L,{t:new Date().toLocaleTimeString('it-IT',{hour12:false}),m:def.logs[i],step}]);
+      i++;if(i>=def.logs.length)clearInterval(li);
+    },360);
+    const adv=setTimeout(()=>{
+      if(!mounted.current)return;
+      if(step<STEP_DEFS.length-1)setStep(s=>s+1);
+      else setTimeout(()=>{if(mounted.current)onComplete();},900);
+    },2100);
+    return()=>{clearInterval(li);clearTimeout(adv);};
+  },[step]);
+  useEffect(()=>{if(logRef.current)logRef.current.scrollTop=logRef.current.scrollHeight;},[logs]);
+  const Comp=[StepData,StepForecast,StepSegment,StepIncentive,ExplainFlow,StepRedistribution][step];
+  return(<div className="aifull acc-scope">
+    <div className="aitop">
+      <div className="av"><CiuffyFace size={26} bg={false}/></div>
+      <div><b>Ciuffy · AI Passenger Flow Engine</b><small>Architettura a 6 layer{pl.meta.persona?(' · profilo '+pl.meta.persona.segment):''} · {pl.meta.train.depStation} → {pl.meta.train.arrStation}</small></div>
+      {pl.meta.persona&&<div style={{marginLeft:'auto',marginRight:12}}><PersonaBadge pl={pl}/></div>}
+      <button className="skip" onClick={onSkip}>Salta animazione →</button>
+    </div>
+    <div className="aibody"><div className="aiinner">
+      <ArchitectureFlow active={step}/>
+      <div className="steptabs">{STEP_DEFS.map(d=>(
+        <div key={d.id} className={"steptab"+(d.id===step?' active':d.id<step?' done':'')}>
+          <span className="n">{d.id<step?'✓':d.id+1}</span><div><div style={{fontWeight:700}}>{d.name}</div><div style={{fontSize:10.5,opacity:.7}}>{d.sub}</div></div>
+          {d.id===step&&<div className="typing" style={{marginLeft:'auto'}}><i></i><i></i><i></i></div>}
+        </div>))}</div>
+      <Comp pl={pl}/>
+      <div className="aiconsole" ref={logRef}>
+        {logs.map((l,i)=>(<div key={i}><span className="t">[{l.t}] step{l.step+1} ▸ </span>{l.m}</div>))}
+      </div>
+    </div></div>
+  </div>);
+}
+
+/* ============================================================
+   15. AI OPERATIONS DASHBOARD (static, stored pipeline)
+   ============================================================ */
+function Dashboard({pl,onClose}){
+  if(!pl)return null;
+  const rec=pl.recommendation,t=pl.meta.train,a=pl.meta.alt;
+  return(<div className="dash-scope acc-scope">
+    <div className="dash-top">
+      <div className="av" style={{width:40,height:40,borderRadius:12,background:'rgba(255,255,255,.18)',display:'flex',alignItems:'center',justifyContent:'center'}}><CiuffyFace size={28} bg={false}/></div>
+      <div><b style={{fontSize:16}}>AI Operations Dashboard</b><small style={{color:'rgba(255,255,255,.85)',display:'block',fontSize:12}}>Last executed pipeline · {pl.meta.train.id} · {pl.meta.train.date} · generated {pl.meta.generatedAt.toLocaleTimeString('it-IT')}</small></div>
+      <span style={{marginLeft:12,fontSize:11.5,fontWeight:700,padding:'4px 10px',borderRadius:20,background:'rgba(255,255,255,.2)',color:'#fff'}}>static snapshot — no recompute</span>
+      <button className="btn btn-ghost" style={{marginLeft:'auto',background:'rgba(255,255,255,.14)',color:'#fff',borderColor:'rgba(255,255,255,.4)'}} onClick={onClose}>✕ Chiudi · Torna a Trenitalia</button>
+    </div>
+    <div className="dash-body">
+      {pl.meta.persona&&<div className="panel" style={{padding:'16px 18px',display:'flex',alignItems:'center',gap:16,flexWrap:'wrap'}}>
+        <div style={{width:54,height:54,borderRadius:15,background:'linear-gradient(135deg,var(--acc-violet),var(--acc-pink))',display:'flex',alignItems:'center',justifyContent:'center',fontSize:28}}>{pl.meta.persona.icon}</div>
+        <div style={{flex:1,minWidth:200}}><div style={{fontSize:11,color:'var(--acc-dim)',textTransform:'uppercase',letterSpacing:.5,fontWeight:700}}>Profilo passeggero analizzato</div>
+          <div style={{fontSize:18,fontWeight:800}}>{pl.meta.persona.name} · {pl.meta.persona.segment}</div>
+          <div style={{fontSize:12.5,color:'var(--acc-dim)'}}>{pl.meta.persona.loyalty} · flessibilità {Math.round(pl.meta.persona.flex*100)}% · elasticità {pl.segmentation.elasticity} · {pl.meta.persona.email}</div></div>
+        <div style={{textAlign:'right'}}><div style={{fontSize:11,color:'var(--acc-dim)'}}>Comportamento atteso</div><div style={{fontSize:13,maxWidth:300,color:'var(--acc-text)'}}>{pl.meta.persona.expect}</div></div>
+      </div>}
+      <div className="grid4" style={{marginBottom:18}}>
+        <div className="metric"><div className="l">Servizio richiesto</div><div className="v" style={{fontSize:17}}>{t.catName}</div><div className="d" style={{color:'#8a7aa6'}}>{t.depStation}→{t.arrStation}</div></div>
+        <div className="metric"><div className="l">Raccomandazione</div><div className="v" style={{fontSize:16}}>{rec.mode==='stay'?'Mantieni treno':'Cambia orario'}</div><div className="d" style={{color:'#8a7aa6'}}>{rec.train.id} · {minToHHMM(rec.train.dep)}</div></div>
+        <div className="metric"><div className="l">Incentivo selezionato</div><div className="v" style={{fontSize:14}}>{rec.incentive.label}</div><div className="d" style={{color:'#8a7aa6'}}>{eur(rec.discount)}/pax</div></div>
+        <div className="metric"><div className="l">Beneficio netto B(t)</div><div className="v" style={{color:'#0d9f6e'}}>{eur(pl.econ.B)}</div><div className="d" style={{color:'#8a7aa6'}}>acc. {pct(rec.acceptanceProb*100)}</div></div>
+      </div>
+      <ArchitectureFlow allDone={true}/>
+      <StepData pl={pl}/>
+      <StepForecast pl={pl}/>
+      <StepSegment pl={pl}/>
+      <StepEcon pl={pl}/>
+      <StepPPO pl={pl}/>
+      <ExplainFlow pl={pl}/>
+      <StepRedistribution pl={pl}/>
+    </div>
+  </div>);
+}
+
+/* ============================================================
+   16. SUMY — cute mascot face + customer-facing option cards
+   ============================================================ */
+function CiuffyFace({size=34,bg=false}){
+  // cute mini capotreno (train conductor): navy peaked cap with red band + gold badge, friendly face
+  return(<svg viewBox="0 0 64 64" width={size} height={size} style={{display:'block'}}>
+    <defs><linearGradient id="ciuffybg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#b14bff"/><stop offset="1" stopColor="#ff5fd2"/></linearGradient></defs>
+    {bg&&<rect x="2" y="2" width="60" height="60" rx="20" fill="url(#ciuffybg)"/>}
+    {/* face */}
+    <circle cx="32" cy="39" r="16" fill="#ffe1c4"/>
+    <circle cx="32" cy="39" r="16" fill="none" stroke="#f0c79f" strokeWidth="1"/>
+    {/* ears */}
+    <circle cx="16.5" cy="40" r="3.2" fill="#ffe1c4"/><circle cx="47.5" cy="40" r="3.2" fill="#ffe1c4"/>
+    {/* cap visor */}
+    <path d="M13 32 Q32 27 51 32 L50 35 Q32 31 14 35 Z" fill="#0b1e36"/>
+    {/* cap crown */}
+    <path d="M17 31 Q32 9 47 31 Z" fill="#16335c"/>
+    <path d="M17 31 Q32 9 47 31" fill="none" stroke="#0b1e36" strokeWidth="1"/>
+    {/* red band */}
+    <path d="M18.5 30 Q32 21 45.5 30 L45.5 31.5 Q32 23 18.5 31.5 Z" fill="#cd1619"/>
+    {/* gold badge */}
+    <circle cx="32" cy="22.5" r="3.1" fill="#f5c542"/><circle cx="32" cy="22.5" r="1.3" fill="#b8860b"/>
+    {/* eyes */}
+    <circle cx="26" cy="39" r="2.7" fill="#2a1b14"/><circle cx="38" cy="39" r="2.7" fill="#2a1b14"/>
+    <circle cx="27" cy="38.1" r="0.9" fill="#fff"/><circle cx="39" cy="38.1" r="0.9" fill="#fff"/>
+    {/* cheeks */}
+    <circle cx="22" cy="44" r="3" fill="#ff9ec9" opacity="0.75"/><circle cx="42" cy="44" r="3" fill="#ff9ec9" opacity="0.75"/>
+    {/* smile */}
+    <path d="M27.5 45 Q32 49.5 36.5 45" stroke="#9a5a3a" strokeWidth="2" fill="none" strokeLinecap="round"/>
+  </svg>);
+}
+function OptionCards({pl,onAccept}){
+  const t=pl.meta.train,rec=pl.recommendation,rt=rec.train;
+  const pax=(pl.meta.ctx&&pl.meta.ctx.passengers)||1;
+  const stay=rt.id===t.id;
+  const p1=round(t.price*pax,2);
+  const p2=round(Math.max(0,rt.price-rec.discount)*pax,2);
+  const savings=round(p1-p2,2);
+  const Leg=({tr})=>(<div style={{display:'flex',alignItems:'center',gap:10,margin:'6px 0'}}>
+    <div style={{textAlign:'center'}}><div style={{fontSize:19,fontWeight:800}}>{minToHHMM(tr.dep)}</div><div style={{fontSize:11,color:'var(--acc-dim)'}}>{tr.depStation.split(' ')[0]}</div></div>
+    <div style={{flex:1,textAlign:'center',color:'var(--acc-dim)',fontSize:11}}>•— {durLabel(tr.travel)} —•</div>
+    <div style={{textAlign:'center'}}><div style={{fontSize:19,fontWeight:800}}>{minToHHMM(tr.arr)}</div><div style={{fontSize:11,color:'var(--acc-dim)'}}>{tr.arrStation.split(' ')[0]}</div></div>
+  </div>);
+  return(<div style={{display:'flex',flexDirection:'column',gap:10}}>
+    <div className="optcard">
+      <div className="ohd"><b>🚆 Treno richiesto</b><span className="obadge" style={{background:'rgba(0,0,0,.05)',color:'#8a7aa6'}}>{t.catName}</span></div>
+      <Leg tr={t}/>
+      <div className="ln-item" style={{borderBottom:'none'}}><span>Prezzo{pax>1?(' · '+pax+' pax'):''}</span><b style={{fontSize:17}}>{eur(p1)}</b></div>
+      <button className="accept g" onClick={()=>onAccept('requested',pl)}>Scegli questo treno</button>
+    </div>
+    <div className="optcard rec">
+      <div className="ohd"><b>💜 Ciuffy consiglia</b><span className="obadge" style={{background:'linear-gradient(120deg,var(--acc-violet),var(--acc-pink))',color:'#fff'}}>{stay?'PER TE':'MIGLIORE'}</span></div>
+      <Leg tr={rt}/>
+      <div style={{fontSize:12,color:'var(--acc-dim)',marginBottom:8}}>{rt.catName} {rt.id}{stay?' · stesso treno, con vantaggi garantiti':''}</div>
+      {savings>0?
+        <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',background:'rgba(13,159,110,.1)',border:'1px solid rgba(13,159,110,.32)',borderRadius:11,padding:'9px 12px',marginBottom:8}}>
+          <span style={{color:'#0d9f6e',fontWeight:700}}>✨ Risparmi {eur(savings)}</span><b style={{color:'#0d9f6e',fontSize:16}}>{eur(p2)}</b></div>
+        :<div style={{display:'flex',alignItems:'center',justifyContent:'space-between',background:'rgba(161,0,255,.1)',border:'1px solid rgba(161,0,255,.28)',borderRadius:11,padding:'9px 12px',marginBottom:8}}>
+          <span style={{color:'#7b2ff7',fontWeight:700}}>🎁 Vantaggi inclusi senza sovrapprezzo</span><b style={{fontSize:16}}>{eur(p2)}</b></div>}
+      {(rec.seatGuarantee||rec.priorityBoarding)&&<div style={{display:'flex',flexWrap:'wrap',gap:6,marginBottom:4}}>
+        {rec.seatGuarantee&&<span className="pill p">💺 Posto garantito</span>}
+        {rec.priorityBoarding&&<span className="pill p">⭐ Imbarco prioritario</span>}
+      </div>}
+      <button className="accept p" onClick={()=>onAccept('alt',pl)}>Accetta il consiglio di Ciuffy 💜</button>
+    </div>
+  </div>);
+}
+function Chatbot({open,setOpen,messages,typing,busy,onSend,onAccept,unread}){
+  const [text,setText]=useState('');
+  const logRef=useRef();
+  useEffect(()=>{if(logRef.current)logRef.current.scrollTop=logRef.current.scrollHeight;},[messages,typing,open]);
+  const chips=["Voglio prenotare un biglietto","Treno da Milano Centrale a Firenze alle 16:00","Il mio treno è in ritardo?","Come funziona il rimborso?"];
+  function submit(){const v=text.trim();if(!v||busy)return;setText('');onSend(v);}
+  if(!open)return(<button className="fab" onClick={()=>setOpen(true)} aria-label="Ciuffy">
+    <span className="ring"></span><CiuffyFace size={42} bg={false}/>{unread>0&&<span className="notif">{unread}</span>}</button>);
+  return(<div className="chatwin acc-scope">
+    <div className="chathead">
+      <div className="av"><CiuffyFace size={30} bg={false}/><span className="live"></span></div>
+      <div><b>Ciuffy</b><small><span className="pulse-dot"></span> Online · il tuo assistente di viaggio</small></div>
+      <button className="x" onClick={()=>setOpen(false)}>✕</button>
+    </div>
+    <div className="chatlog" ref={logRef}>
+      {messages.map(m=>{
+        if(m.type==='options')return(<div className="msg bot" key={m.id} style={{maxWidth:'94%'}}><div className="who">AI Assistant</div>{m.text&&<div style={{marginBottom:10}}>{m.text}</div>}<OptionCards pl={m.pl} onAccept={onAccept}/></div>);
+        return(<div className={"msg "+(m.role==='user'?'user':'bot')} key={m.id}><div className="who">{m.role==='user'?'Tu':'AI Assistant'}</div>{m.text}</div>);
+      })}
+      {typing&&<div className="msg bot"><div className="typing"><i></i><i></i><i></i></div></div>}
+    </div>
+    <div className="chatfoot">
+      <div className="chipbar">{chips.map(c=>(<button key={c} className="chip" disabled={busy} onClick={()=>!busy&&onSend(c)}>{c}</button>))}</div>
+      <div className="chatinput">
+        <textarea rows={1} value={text} placeholder="Scrivi una richiesta… es. da Napoli a Roma domani mattina" disabled={busy}
+          onChange={e=>setText(e.target.value)}
+          onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();submit();}}}/>
+        <button className="sendbtn" disabled={busy||!text.trim()} onClick={submit}>➤</button>
+      </div>
+    </div>
+  </div>);
+}
+
+/* ============================================================
+   17. ROOT APP — state, flows, view switching
+   ============================================================ */
+function pickTarget(trains,parsed){
+  if(!trains.length)return null;
+  if(parsed.time){const tm=hhmmToMin(parsed.time);return trains.reduce((a,b)=>Math.abs(b.dep-tm)<Math.abs(a.dep-tm)?b:a);}
+  return trains.reduce((a,b)=>b.occPct>a.occPct?b:a);
+}
+const INTENT_ANSWERS={
+  greet:"Ciao, sono Ciuffy! 💜 Il tuo assistente di viaggio Trenitalia. Posso cercarti un treno, controllare ritardi e binari, gestire rimborsi e cambi. Dimmi dove vuoi andare — es. \"voglio prenotare un biglietto da Bologna a Venezia verso le 18:00\".",
+  delay:"Posso verificare il rischio di ritardo in tempo reale per qualsiasi treno. Indicami il numero del treno o la tratta (es. \"il FR da Roma a Milano delle 9:00\") e ti darò la probabilità di ritardo stimata dal modello operativo.",
+  platform:"Le informazioni sul binario vengono aggiornate fino a 20 minuti prima della partenza. Dimmi treno o tratta e ti indico il binario previsto e l'area di imbarco in stazione.",
+  status:"Per lo stato treno in tempo reale indicami il numero del treno (es. FR9612) oppure la tratta e l'orario: ti mostro partenza, arrivo previsto, ritardo e affollamento.",
+  refund:"Rimborsi: le tariffe Base sono rimborsabili fino alla partenza (con trattenuta), le Economy entro l'orario di partenza, le Super Economy non sono rimborsabili. Vuoi che avvii la pratica per un biglietto specifico?",
+  change:"Cambio biglietto: puoi modificare data/ora fino a 1 ora prima della partenza per tariffe Base ed Economy, con eventuale conguaglio. Dimmi il biglietto da modificare o cerca una nuova soluzione.",
+  loyalty:"Con CartaFRECCIA accumuli punti su ogni viaggio in Freccia e Intercity, con livelli Base, Argento, Oro e Platino e premi dedicati. Posso applicare i tuoi punti durante la prenotazione.",
+  general:"Posso aiutarti con prenotazioni ottimizzate dall'AI, stato treni, ritardi, binari, rimborsi, cambi e CartaFRECCIA. Per iniziare un viaggio scrivi origine e destinazione, es. \"da Torino Porta Nuova a Genova alle 17:30\"."
+};
+let MID=0;const nextId=()=>++MID;
+
+function App(){
+  const today=useMemo(()=>new Date(),[]);
+  const [nav,setNav]=useState("home");
+  const [view,setView]=useState("site");
+  const [results,setResults]=useState(null);
+  const [chatOpen,setChatOpen]=useState(false);
+  const [messages,setMessages]=useState([{id:nextId(),role:'bot',type:'text',text:"Ciao, sono Ciuffy! 💜 Il tuo assistente di viaggio Trenitalia. Dimmi dove vuoi andare e ti trovo il treno perfetto — es. \"voglio prenotare un biglietto da Milano Centrale a Firenze alle 16:00\"."}]);
+  const [typing,setTyping]=useState(false);
+  const [busy,setBusy]=useState(false);
+  const [unread,setUnread]=useState(0);
+  const [aiRunning,setAiRunning]=useState(null);
+  const [lastPipeline,setLastPipeline]=useState(null);
+  const [dashUnlocked,setDashUnlocked]=useState(false);
+  const [showDash,setShowDash]=useState(false);
+  const [purchase,setPurchase]=useState(null);
+  const [currentUser,setCurrentUser]=useState(null);
+
+  const addMsg=useCallback((m)=>setMessages(L=>[...L,{id:nextId(),...m}]),[]);
+  function botSay(text,extra){addMsg({role:'bot',type:'text',text,...(extra||{})});if(!chatOpen)setUnread(u=>u+1);}
+
+  function startBookingFlow(parsed){
+    const trains=generateTrains(parsed.origin,parsed.dest,parsed.date);
+    if(!trains.length){botSay(`Non ho trovato soluzioni dirette per ${parsed.origin.station} → ${parsed.dest.station} in quella data. Prova un'altra tratta o un altro giorno.`);setBusy(false);return;}
+    const target=pickTarget(trains,parsed);
+    const alt=pickAlt(trains,target,currentUser);
+    const ctx={passengers:parsed.passengers,prefs:parsed.prefs,date:dayKey(parsed.date),time:parsed.time,persona:currentUser};
+    const pl=buildPipeline(target,alt,ctx);
+    setAiRunning({pl});
+  }
+  function onPipelineComplete(){
+    setAiRunning(prev=>{
+      if(prev&&prev.pl){
+        const pl=prev.pl;
+        setLastPipeline(pl);
+        setDashUnlocked(true);
+        addMsg({role:'bot',type:'options',pl,text:`Ho trovato le soluzioni migliori per te! 💜 Ecco cosa ti propongo:`});
+        setBusy(false);
+        if(!chatOpen)setUnread(u=>u+1);
+      }
+      return null;
+    });
+  }
+  function handleSend(text){
+    if(busy)return;
+    addMsg({role:'user',type:'text',text});
+    setBusy(true);setTyping(true);
+    setTimeout(()=>{
+      const intent=classifyIntent(text);
+      if(intent==='booking'){
+        const parsed=parseRequest(text,today);
+        if(parsed.origin&&parsed.dest&&parsed.origin.station!==parsed.dest.station){
+          setTyping(false);
+          botSay(`Evviva! 🎀 Cerco i treni ${parsed.origin.station} → ${parsed.dest.station}${parsed.time?(' verso le '+parsed.time):''} e ti trovo l'opzione migliore… ✨`);
+          setTimeout(()=>startBookingFlow(parsed),600);
+          return;
+        }else{
+          setTyping(false);
+          botSay("Per cercare un treno indicami origine e destinazione, ad esempio: \"da Napoli Centrale a Roma Termini domani mattina\".");
+          setBusy(false);return;
+        }
+      }
+      setTyping(false);
+      botSay(INTENT_ANSWERS[intent]||INTENT_ANSWERS.general);
+      setBusy(false);
+    },650);
+  }
+  function handleAccept(which,pl){
+    const rt=pl.recommendation.train;
+    const t=which==='alt'?rt:pl.meta.train;
+    const incentive=which==='alt'?pl.recommendation.incentive:null;
+    const ctxPax={passengers:pl.meta.ctx.passengers,prefs:pl.meta.ctx.prefs};
+    const stay=which==='alt'&&rt.id===pl.meta.train.id;
+    addMsg({role:'user',type:'text',text:which==='alt'?`Accetto il consiglio di Ciuffy: ${rt.catName} ${rt.id} delle ${minToHHMM(rt.dep)}.`:`Scelgo il treno richiesto: ${pl.meta.train.catName} ${pl.meta.train.id}.`});
+    botSay(which==='alt'?(stay?`Ottima scelta! 🎉 Ti ho riservato posto garantito e imbarco prioritario sul tuo treno. Ti porto all'acquisto 💜`:`Ottima scelta! 🎉 Ho applicato il tuo vantaggio. Ti porto alla pagina di acquisto 💜`):`Perfetto! Ti porto alla pagina di acquisto per completare la prenotazione 💜`);
+    setTimeout(()=>{setPurchase({train:t,ctx:ctxPax,incentive,pl});setView("purchase");window.scrollTo(0,0);},500);
+  }
+  function buildSearchRec(trains,q,persona){
+    const tgt=pickTarget(trains,{time:q.time});           // reference: treno più vicino all'orario richiesto
+    const alt=pickAlt(trains,tgt,persona);                // alternativa persona-aware (meno affollata, non più cara)
+    const pl=buildPipeline(tgt,alt,{passengers:q.pax,prefs:[],date:q.date,time:q.time,persona});
+    const inc=pl.recommendation.incentive, disc=pl.recommendation.discount;
+    const refPrice=round(tgt.price,2);                    // prezzo del treno all'orario richiesto
+    const recTrain=pl.recommendation.train;               // scelta persona-aware (mai più cara del riferimento)
+    const price=round(Math.max(0,recTrain.price-disc),2);
+    const savings=round(Math.max(0,refPrice-price),2);
+    const perks=[];
+    if(pl.recommendation.seatGuarantee)perks.push("💺 Posto garantito");
+    if(pl.recommendation.priorityBoarding)perks.push("⭐ Imbarco prioritario");
+    perks.push("🔄 Cambio gratuito");
+    if(savings>0.5)perks.push("🏷️ Prezzo migliore");
+    const reason=savings>0.5?"La scelta più conveniente per te":(pl.recommendation.mode==='stay'?"Affidabile, con posto garantito":"Orario comodo con vantaggi inclusi");
+    return {train:recTrain,reason,perks,fullPrice:refPrice,price,savings,incentive:inc,pl};
+  }
+  function runSearch(o,d,date,pax,time){
+    const os=findStation(o),ds=findStation(d);
+    if(!os||!ds||os.station===ds.station){alert("Seleziona una stazione di partenza e una di arrivo valide.");return;}
+    const trains=generateTrains(os,ds,new Date(date));
+    const rec=trains.length?buildSearchRec(trains,{pax,time,date},currentUser):null;
+    setResults({o:os.station,d:ds.station,date,pax,time,trains,rec});
+    setNav("__results");window.scrollTo({top:0,behavior:'smooth'});
+  }
+  function bookDirect(train){setPurchase({train,ctx:{passengers:results?results.pax:1,prefs:[]},incentive:null,pl:null});setView("purchase");window.scrollTo(0,0);}
+  function bookRec(rec){setPurchase({train:rec.train,ctx:{passengers:results?results.pax:1,prefs:[]},incentive:rec.incentive,pl:rec.pl});setView("purchase");window.scrollTo(0,0);}
+  function askAIForResults(){setChatOpen(true);setUnread(0);handleSend(`Voglio andare da ${results.o} a ${results.d} il ${results.date}${results.pax>1?(' per '+results.pax+' passeggeri'):''}`);}
+  const openChat=()=>{setChatOpen(true);setUnread(0);};
+
+  const NAVPAGES={
+    "Chi siamo":{t:"Chi siamo",i:"Trenitalia, principale società del Gruppo FS per il trasporto ferroviario passeggeri in Italia.",items:[{i:"🚄",h:"La nostra flotta",p:"Frecce, Intercity e Regionali per migliaia di treni ogni giorno."},{i:"🌱",h:"Sostenibilità",p:"Mobilità a basse emissioni per un'Italia più green."},{i:"👥",h:"Le persone",p:"Professionisti al servizio dei viaggiatori."},{i:"🏆",h:"Qualità",p:"Standard elevati di puntualità e comfort."}]},
+    "Frecciarossa":{t:"Frecciarossa",i:"L'alta velocità fino a 300 km/h tra le principali città italiane.",items:[{i:"⚡",h:"Fino a 300 km/h",p:"Collegamenti rapidi tra le grandi città."},{i:"🛋️",h:"4 livelli di servizio",p:"Standard, Premium, Business, Executive."},{i:"🍽️",h:"Ristorazione",p:"Bar e servizio al posto in Business/Executive."},{i:"📶",h:"WiFi e prese",p:"Resta connesso per tutto il viaggio."}]},
+    "Intercity e Internazionali":{t:"Intercity e Internazionali",i:"Collegamenti a media-lunga percorrenza in Italia e verso l'Europa.",items:[{i:"🚆",h:"Intercity",p:"Capoluoghi e città medie collegati ogni giorno."},{i:"🌙",h:"Intercity Notte",p:"Cuccette e vagoni letto per viaggiare di notte."},{i:"🇪🇺",h:"Internazionali",p:"Collegamenti verso i principali Paesi europei."},{i:"🎒",h:"Tariffe flessibili",p:"Soluzioni per ogni esigenza di viaggio."}]},
+    "Regionale":{t:"Regionale",i:"Spostamenti locali e regionali capillari su tutta la rete.",items:[{i:"🚉",h:"Regionale",p:"Collegamenti capillari sul territorio."},{i:"🏃",h:"Regionale Veloce",p:"Meno fermate, tempi ridotti."},{i:"🎟️",h:"Abbonamenti",p:"Mensili e settimanali per i pendolari."},{i:"🚲",h:"Bici a bordo",p:"Porta la tua bici in tanti treni regionali."}]},
+    "Servizi":{t:"I nostri servizi",i:"Tutto quello che ti serve prima, durante e dopo il viaggio.",items:[{i:"💳",h:"CartaFRECCIA",p:"Il programma fedeltà con punti e vantaggi."},{i:"♿",h:"Sala Blu",p:"Assistenza per persone a mobilità ridotta."},{i:"🧳",h:"Servizi in stazione",p:"Lounge, deposito bagagli, parcheggi."},{i:"🔁",h:"Cambio e rimborso",p:"Gestisci il tuo biglietto in autonomia."}]},
+    "Programmi Fedeltà":{t:"Programmi Fedeltà",i:"CartaFRECCIA: accumula punti e accedi a vantaggi esclusivi.",items:[{i:"⭐",h:"Base",p:"Inizia ad accumulare punti su ogni viaggio."},{i:"🥈",h:"Argento",p:"Promozioni e vantaggi dedicati."},{i:"🥇",h:"Oro",p:"FRECCIALounge e priorità nei servizi."},{i:"💎",h:"Platino",p:"Il massimo livello con benefit premium."}]},
+    "Informazioni":{t:"Informazioni",i:"Orari, stato treno, assistenza e tutte le info utili per il tuo viaggio.",items:[{i:"🕐",h:"Orari",p:"Consulta gli orari aggiornati."},{i:"📍",h:"Stato treno",p:"Partenze, arrivi e ritardi in tempo reale."},{i:"💬",h:"Assistenza",p:"Supporto e contatti utili."},{i:"❓",h:"FAQ",p:"Risposte alle domande più frequenti."}]}
+  };
+  function navContent(n){
+    if(n==='Offerte')return <HomeSections onSearch={runSearch}/>;
+    const pg=NAVPAGES[n];
+    if(pg)return <GenericPage title={pg.t} intro={pg.i} items={pg.items}/>;
+    return <HomeSections onSearch={runSearch}/>;
+  }
+
+  if(!currentUser)return(<LoginPage onLogin={(p)=>{setCurrentUser(p);setNav("home");setView("site");}}/>);
+  if(showDash)return(<Dashboard pl={lastPipeline} onClose={()=>setShowDash(false)}/>);
+
+  function logout(){setCurrentUser(null);setNav("home");setView("site");setResults(null);setShowDash(false);
+    setMessages([{id:nextId(),role:'bot',type:'text',text:"Ciao, sono Ciuffy! 💜 Dimmi dove vuoi andare e ti trovo il treno perfetto."}]);
+    setDashUnlocked(false);setLastPipeline(null);setChatOpen(false);}
+
+  return(<div>
+    <Header nav={view==='site'?nav:'__purchase'} setNav={(n)=>{setNav(n);setView("site");window.scrollTo(0,0);}} onLogo={()=>{setNav("home");setView("site");window.scrollTo(0,0);}} dashUnlocked={dashUnlocked} openDash={()=>setShowDash(true)} user={currentUser} onLogout={logout} onAccount={()=>{setNav("__account");setView("site");window.scrollTo(0,0);}}/>
+
+    {view==='purchase'&&purchase?
+      <PurchasePage train={purchase.train} ctx={purchase.ctx} pipeline={purchase.pl} incentive={purchase.incentive}
+        onBack={()=>setView("site")} onConfirmed={()=>{setView("site");setNav("home");setResults(null);}}/>
+    : nav==='__account'?
+      <><AccountPage persona={currentUser}/><Footer/></>
+    : nav==='__results'&&results?
+      <><ResultsView trains={results.trains} query={results} rec={results.rec} onBook={bookDirect} onBookRec={bookRec}
+          onModify={()=>{setNav("home");window.scrollTo(0,0);}} onDate={(k)=>runSearch(results.o,results.d,k,results.pax,results.time)} onAskAI={askAIForResults}/><Footer/></>
+    :<>
+      <CiuffyBanner copy={"Ciao "+currentUser.name.split(' ')[0]+", lascia che Ciuffy ti suggerisca il viaggio migliore"} onOpen={openChat}/>
+      <Hero onSearch={runSearch}/>
+      <InfoBanner/>
+      {navContent(nav)}
+      <Footer/>
+    </>}
+
+    <Chatbot open={chatOpen} setOpen={(v)=>{setChatOpen(v);if(v)setUnread(0);}} messages={messages} typing={typing} busy={busy} onSend={handleSend} onAccept={handleAccept} unread={unread}/>
+
+    {aiRunning&&<AIFullScreen pl={aiRunning.pl} onComplete={onPipelineComplete} onSkip={onPipelineComplete}/>}
+  </div>);
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>
